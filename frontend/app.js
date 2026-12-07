@@ -130,6 +130,40 @@
     });
   }
 
+  const additionalReceivedDemoRequests = (timestamp = nowIso()) => [
+    {
+      id: 1001, demoKey: "permissions-report", title: "Ajuste de permissão no relatório", requesterName: "Beatriz Lima", requesterSector: "Pessoas", targetSector: "Operações", category: "access",
+      description: "Precisamos liberar o relatório operacional para a liderança de Pessoas.", impact: "blocked", impactScore: 2,
+      affectedPeople: "team", affectedScore: 1, urgency: "today", urgencyScore: 3, priorityScore: 6,
+      calculatedPriority: "high", criticalIncident: false, priority: "high", status: "human_review", assignee: "Marina",
+      attachments: [], guidance: null, history: [
+        { id: 10011, event: "Solicitação criada pelo setor Pessoas", createdAt: timestamp },
+        { id: 10012, event: "Encaminhada para a equipe", createdAt: timestamp },
+      ], createdAt: timestamp, updatedAt: timestamp,
+    },
+    {
+      id: 1002, demoKey: "supplier-registration", title: "Revisão de cadastro de fornecedor", requesterName: "Carlos Mendes", requesterSector: "Financeiro", targetSector: "Operações", category: "registration",
+      description: "O cadastro do novo fornecedor precisa ser revisado antes do próximo pagamento.", impact: "impaired", impactScore: 1,
+      affectedPeople: "team", affectedScore: 1, urgency: "week", urgencyScore: 1, priorityScore: 3,
+      calculatedPriority: "medium", criticalIncident: false, priority: "medium", status: "human_review", assignee: "Marina",
+      attachments: [], guidance: null, history: [
+        { id: 10021, event: "Solicitação criada pelo setor Financeiro", createdAt: timestamp },
+        { id: 10022, event: "Encaminhada para a equipe", createdAt: timestamp },
+      ], createdAt: timestamp, updatedAt: timestamp,
+    },
+    {
+      id: 1003, demoKey: "commercial-spreadsheet", title: "Correção de integração da planilha", requesterName: "Juliana Rocha", requesterSector: "Comercial", targetSector: "Operações", category: "spreadsheet",
+      description: "A planilha comercial deixou de atualizar os dados no painel operacional.", impact: "impaired", impactScore: 1,
+      affectedPeople: "multiple", affectedScore: 2, urgency: "week", urgencyScore: 1, priorityScore: 4,
+      calculatedPriority: "medium", criticalIncident: false, priority: "medium", status: "resolved", assignee: "Marina",
+      attachments: [], guidance: null, history: [
+        { id: 10031, event: "Solicitação criada pelo setor Comercial", createdAt: timestamp },
+        { id: 10032, event: "Encaminhada para a equipe", createdAt: timestamp },
+        { id: 10033, event: "Demanda resolvida e encerrada", createdAt: timestamp },
+      ], createdAt: timestamp, updatedAt: timestamp,
+    },
+  ];
+
   const seedRequests = () => {
     const today = nowIso();
     return [
@@ -175,6 +209,7 @@
         assignee: "Ana", attachments: [], guidance: null,
         history: [{ id: 4, event: "Solicitação criada", createdAt: today }], createdAt: today, updatedAt: today,
       },
+      ...additionalReceivedDemoRequests(today),
     ];
   };
 
@@ -187,8 +222,11 @@
             ...item,
             targetSector: item.targetSector || (item.requesterName === CURRENT_USER.name ? "Tecnologia" : "Operações"),
           }));
-          this.write(migrated);
-          return migrated;
+          const demoKeys = new Set(migrated.map((item) => item.demoKey).filter(Boolean));
+          const missingDemos = additionalReceivedDemoRequests().filter((item) => !demoKeys.has(item.demoKey));
+          const withDemos = [...missingDemos, ...migrated];
+          this.write(withDemos);
+          return withDemos;
         }
       } catch (error) {
         console.warn("Pulse: não foi possível ler o armazenamento local.", error);
@@ -464,8 +502,11 @@
     const attachments = item.attachments?.length
       ? item.attachments.map((attachment) => `<div class="file-item"><span>${icon("paperclip")} ${escapeHtml(attachment.name)} <span class="file-size">${Math.ceil((attachment.size || 0) / 1024)} KB</span></span><button class="btn ghost small" type="button" data-action="delete-attachment" data-request-id="${item.id}" data-attachment-id="${attachment.id}" aria-label="Excluir o arquivo ${escapeHtml(attachment.name)}">${icon("close")}Excluir</button></div>`).join("")
       : `<p class="subtitle">Nenhum anexo nesta solicitação.</p>`;
+    const statusAction = item.status === "resolved"
+      ? `<button class="btn secondary" data-action="reopen" data-id="${item.id}">${icon("arrow")}Marcar como não concluída</button>`
+      : `<button class="btn" data-action="resolve" data-id="${item.id}">${icon("check")}Marcar como concluída</button>`;
     return `<div class="grid details-grid">
-      <article class="panel detail-card"><h3>Detalhes da solicitação</h3><dl class="detail-list"><dt>Título</dt><dd>${escapeHtml(item.title || "—")}</dd><dt>Solicitante</dt><dd>${escapeHtml(item.requesterName)}</dd><dt>Área solicitante</dt><dd>${escapeHtml(item.requesterSector)}</dd><dt>Setor responsável</dt><dd>${escapeHtml(item.targetSector || "—")}</dd><dt>Categoria</dt><dd>${escapeHtml(labels.category[item.category] || item.category)}</dd><dt>Descrição</dt><dd>${escapeHtml(item.description)}</dd><dt>Impacto</dt><dd>${escapeHtml(labels.impact[item.impact] || "—")} (${item.impactScore ?? 0} pontos)</dd><dt>Pessoas afetadas</dt><dd>${escapeHtml(labels.affectedPeople[item.affectedPeople] || "—")} (${item.affectedScore ?? 0} pontos)</dd><dt>Urgência</dt><dd>${escapeHtml(labels.urgency[item.urgency] || "—")} (${item.urgencyScore ?? 0} pontos)</dd><dt>Incidente crítico</dt><dd>${item.criticalIncident ? "Sim" : "Não"}</dd><dt>Pontuação total</dt><dd>${item.priorityScore ?? "—"}</dd><dt>Prioridade calculada</dt><dd>${badge("priority", item.calculatedPriority || item.priority)}</dd><dt>Prioridade atual</dt><dd>${badge("priority", item.priority)}</dd><dt>Status</dt><dd>${badge("status", item.status)}</dd></dl><h3>Anexos</h3><div class="file-list">${attachments}</div>${allowPriorityReview ? `<div class="field"><label for="priority-review-${item.id}">Revisar prioridade</label><select class="input" id="priority-review-${item.id}" data-priority-review><option value="low" ${item.priority === "low" ? "selected" : ""}>Baixa</option><option value="medium" ${item.priority === "medium" ? "selected" : ""}>Média</option><option value="high" ${item.priority === "high" ? "selected" : ""}>Alta</option></select><div class="button-row"><button class="btn secondary" data-action="review-priority" data-id="${item.id}">Salvar prioridade revisada</button><button class="btn" data-action="resolve" data-id="${item.id}">${icon("check")}Marcar como resolvida</button></div></div>` : ""}</article>
+      <article class="panel detail-card"><h3>Detalhes da solicitação</h3><dl class="detail-list"><dt>Título</dt><dd>${escapeHtml(item.title || "—")}</dd><dt>Solicitante</dt><dd>${escapeHtml(item.requesterName)}</dd><dt>Área solicitante</dt><dd>${escapeHtml(item.requesterSector)}</dd><dt>Setor responsável</dt><dd>${escapeHtml(item.targetSector || "—")}</dd><dt>Categoria</dt><dd>${escapeHtml(labels.category[item.category] || item.category)}</dd><dt>Descrição</dt><dd>${escapeHtml(item.description)}</dd><dt>Impacto</dt><dd>${escapeHtml(labels.impact[item.impact] || "—")} (${item.impactScore ?? 0} pontos)</dd><dt>Pessoas afetadas</dt><dd>${escapeHtml(labels.affectedPeople[item.affectedPeople] || "—")} (${item.affectedScore ?? 0} pontos)</dd><dt>Urgência</dt><dd>${escapeHtml(labels.urgency[item.urgency] || "—")} (${item.urgencyScore ?? 0} pontos)</dd><dt>Incidente crítico</dt><dd>${item.criticalIncident ? "Sim" : "Não"}</dd><dt>Pontuação total</dt><dd>${item.priorityScore ?? "—"}</dd><dt>Prioridade calculada</dt><dd>${badge("priority", item.calculatedPriority || item.priority)}</dd><dt>Prioridade atual</dt><dd>${badge("priority", item.priority)}</dd><dt>Status</dt><dd>${badge("status", item.status)}</dd></dl><h3>Anexos</h3><div class="file-list">${attachments}</div>${allowPriorityReview ? `<div class="field"><label for="priority-review-${item.id}">Revisar prioridade</label><select class="input" id="priority-review-${item.id}" data-priority-review><option value="low" ${item.priority === "low" ? "selected" : ""}>Baixa</option><option value="medium" ${item.priority === "medium" ? "selected" : ""}>Média</option><option value="high" ${item.priority === "high" ? "selected" : ""}>Alta</option></select><div class="button-row"><button class="btn secondary" data-action="review-priority" data-id="${item.id}">Salvar prioridade revisada</button>${statusAction}</div></div>` : ""}</article>
       <article class="panel detail-card"><h3>Histórico</h3><ol class="timeline">${(item.history || []).map((entry) => `<li>${escapeHtml(entry.event)}<time datetime="${escapeHtml(entry.createdAt)}">${formatDate(entry.createdAt, true)}</time></li>`).join("")}</ol></article>
     </div>`;
   }
@@ -478,7 +519,7 @@
       <section class="panel">
         <div class="panel-header"><div><h2>Fila de atendimento</h2><p class="subtitle">Selecione um item para consultar detalhes e histórico.</p></div><div class="filters"><label><span class="sr-only">Filtrar prioridade</span><select class="input" data-filter="priority"><option value="all">Todas as prioridades</option>${Object.entries(labels.priority).map(([v,l]) => `<option value="${v}" ${state.filters.priority===v?"selected":""}>${l}</option>`).join("")}</select></label><label><span class="sr-only">Filtrar status</span><select class="input" data-filter="status"><option value="all">Todos os status</option><option value="human_review" ${state.filters.status==="human_review"?"selected":""}>Atendimento humano</option><option value="resolved" ${state.filters.status==="resolved"?"selected":""}>Concluída</option></select></label></div></div>
         <div class="panel-body table-wrap"><table class="requests-table with-actions"><thead><tr><th>Data</th><th>Título</th><th>Setor responsável</th><th>Prioridade</th><th>Status</th><th>Responsável</th><th>Ações</th></tr></thead><tbody>${requestRows(filtered, true, true, true)}</tbody></table></div>
-      </section>${selected ? detailsMarkup(selected, selected.status !== "resolved") : ""}`;
+      </section>${selected ? detailsMarkup(selected, true) : ""}`;
   }
 
   function guidanceView() {
@@ -694,6 +735,16 @@
       state.requests = await Api.list();
       render();
       toast("Prioridade revisada com sucesso.");
+    }
+    if (action === "reopen") {
+      target.disabled = true;
+      try {
+        const id = Number(target.dataset.id);
+        await Api.patch(id, { status: "human_review" }, "Solicitação marcada como não concluída");
+        state.requests = await Api.list();
+        render();
+        toast("Solicitação marcada como não concluída.");
+      } catch (error) { target.disabled = false; toast(error.message, "error"); }
     }
     if (action === "resolve" || action === "escalate") {
       target.disabled = true;

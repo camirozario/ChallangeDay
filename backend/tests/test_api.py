@@ -115,6 +115,19 @@ class PulseApiTest(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.get_json()["priority"], "high")
 
+    def test_team_can_reopen_completed_request(self):
+        item = self.create_request("other")
+        self.client.post(f"/api/requests/{item['id']}/resolve")
+        response = self.client.patch(
+            f"/api/requests/{item['id']}",
+            json={
+                "status": "human_review",
+                "historyEvent": "Solicitação marcada como não concluída",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["status"], "human_review")
+
     def test_human_team_can_resolve_request(self):
         item = self.create_request("other")
         human_review = self.client.post(f"/api/requests/{item['id']}/guidance")

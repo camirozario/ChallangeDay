@@ -127,6 +127,76 @@ def build_received_demo_request():
     )
 
 
+def build_additional_received_demo_requests():
+    return [
+        Request(
+            requester_name="Beatriz Lima",
+            requester_sector="Pessoas",
+            target_sector="Operações",
+            category="access",
+            title="Ajuste de permissão no relatório",
+            description="Precisamos liberar o relatório operacional para a liderança de Pessoas.",
+            impact="blocked",
+            impact_score=2,
+            affected_people="team",
+            affected_score=1,
+            urgency="today",
+            urgency_score=3,
+            priority_score=6,
+            calculated_priority="high",
+            priority="high",
+            status="human_review",
+            assignee="Marina",
+        ),
+        Request(
+            requester_name="Carlos Mendes",
+            requester_sector="Financeiro",
+            target_sector="Operações",
+            category="registration",
+            title="Revisão de cadastro de fornecedor",
+            description="O cadastro do novo fornecedor precisa ser revisado antes do próximo pagamento.",
+            impact="impaired",
+            impact_score=1,
+            affected_people="team",
+            affected_score=1,
+            urgency="week",
+            urgency_score=1,
+            priority_score=3,
+            calculated_priority="medium",
+            priority="medium",
+            status="human_review",
+            assignee="Marina",
+        ),
+        Request(
+            requester_name="Juliana Rocha",
+            requester_sector="Comercial",
+            target_sector="Operações",
+            category="spreadsheet",
+            title="Correção de integração da planilha",
+            description="A planilha comercial deixou de atualizar os dados no painel operacional.",
+            impact="impaired",
+            impact_score=1,
+            affected_people="multiple",
+            affected_score=2,
+            urgency="week",
+            urgency_score=1,
+            priority_score=4,
+            calculated_priority="medium",
+            priority="medium",
+            status="resolved",
+            assignee="Marina",
+        ),
+    ]
+
+
+def add_demo_history(item):
+    item.events.append(RequestEvent(event="Solicitação criada"))
+    if item.status in {"human_review", "resolved"}:
+        item.events.append(RequestEvent(event="Encaminhada para a equipe"))
+    if item.status == "resolved":
+        item.events.append(RequestEvent(event="Demanda resolvida e encerrada"))
+
+
 def seed_database():
     if Request.query.first():
         legacy = Request.query.filter_by(requester_name="Camilla Rozario").first()
@@ -137,6 +207,10 @@ def seed_database():
             demo.events.append(RequestEvent(event="Solicitação criada pelo setor Financeiro"))
             demo.events.append(RequestEvent(event="Encaminhada para a equipe"))
             db.session.add(demo)
+        for demo in build_additional_received_demo_requests():
+            if not Request.query.filter_by(title=demo.title).first():
+                add_demo_history(demo)
+                db.session.add(demo)
         db.session.commit()
         return
     samples = [
@@ -197,11 +271,10 @@ def seed_database():
             status="resolved",
             assignee="Ana",
         ),
+        *build_additional_received_demo_requests(),
     ]
     for item in samples:
-        item.events.append(RequestEvent(event="Solicitação criada"))
-        if item.status == "human_review":
-            item.events.append(RequestEvent(event="Encaminhada para a equipe"))
+        add_demo_history(item)
     db.session.add_all(samples)
     db.session.commit()
 
