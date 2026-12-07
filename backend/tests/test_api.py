@@ -58,6 +58,8 @@ class PulseApiTest(unittest.TestCase):
             self.assertIn(b"confirm-human-request", javascript.data)
             self.assertIn(b"toggle-request-details", javascript.data)
             self.assertIn(b"Ocultar detalhes", javascript.data)
+            self.assertIn(b"orderReceivedRequests", javascript.data)
+            self.assertIn(b"wasReceivedByHumanTeam", javascript.data)
             self.assertNotIn(b"window.alert", javascript.data)
 
     def test_guidance_and_resolution_flow(self):

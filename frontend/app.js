@@ -101,6 +101,22 @@
     };
   }
 
+  function wasReceivedByHumanTeam(item) {
+    if (item.status === "human_review") return true;
+    return (item.history || []).some((entry) => {
+      const event = String(entry.event || "").toLowerCase();
+      return event.includes("atendimento humano") || event.includes("encaminhada para a equipe");
+    });
+  }
+
+  function orderReceivedRequests(items) {
+    return [...items].sort((first, second) => {
+      const statusOrder = Number(first.status === "resolved") - Number(second.status === "resolved");
+      if (statusOrder !== 0) return statusOrder;
+      return new Date(second.createdAt) - new Date(first.createdAt);
+    });
+  }
+
   const seedRequests = () => {
     const today = nowIso();
     return [
@@ -334,7 +350,7 @@
   }
 
   function dashboardView() {
-    const receivedRequests = state.requests.filter((item) => item.status === "human_review");
+    const receivedRequests = orderReceivedRequests(state.requests.filter(wasReceivedByHumanTeam));
     const counts = {
       received: receivedRequests.length,
       progress: state.requests.filter((item) => ["processing", "human_review"].includes(item.status)).length,
@@ -399,14 +415,14 @@
   }
 
   function queueView() {
-    const queue = state.requests.filter((item) => item.status === "human_review");
+    const queue = orderReceivedRequests(state.requests.filter(wasReceivedByHumanTeam));
     const filtered = queue.filter((item) => (state.filters.priority === "all" || item.priority === state.filters.priority) && (state.filters.status === "all" || item.status === state.filters.status));
     const selected = filtered.find((item) => Number(item.id) === Number(state.selectedId));
     return `${pageHeader("Operação humana", "Atendimento humano", "Fila de solicitações que precisam de análise da equipe.")}
       <section class="panel">
-        <div class="panel-header"><div><h2>Fila de atendimento</h2><p class="subtitle">Selecione um item para consultar detalhes e histórico.</p></div><div class="filters"><label><span class="sr-only">Filtrar prioridade</span><select class="input" data-filter="priority"><option value="all">Todas as prioridades</option>${Object.entries(labels.priority).map(([v,l]) => `<option value="${v}" ${state.filters.priority===v?"selected":""}>${l}</option>`).join("")}</select></label><label><span class="sr-only">Filtrar status</span><select class="input" data-filter="status"><option value="all">Todos os status</option><option value="human_review" ${state.filters.status==="human_review"?"selected":""}>Atendimento humano</option></select></label></div></div>
+        <div class="panel-header"><div><h2>Fila de atendimento</h2><p class="subtitle">Selecione um item para consultar detalhes e histórico.</p></div><div class="filters"><label><span class="sr-only">Filtrar prioridade</span><select class="input" data-filter="priority"><option value="all">Todas as prioridades</option>${Object.entries(labels.priority).map(([v,l]) => `<option value="${v}" ${state.filters.priority===v?"selected":""}>${l}</option>`).join("")}</select></label><label><span class="sr-only">Filtrar status</span><select class="input" data-filter="status"><option value="all">Todos os status</option><option value="human_review" ${state.filters.status==="human_review"?"selected":""}>Atendimento humano</option><option value="resolved" ${state.filters.status==="resolved"?"selected":""}>Concluída</option></select></label></div></div>
         <div class="panel-body table-wrap"><table><thead><tr><th>Data</th><th>Solicitação</th><th>Prioridade</th><th>Status</th><th>Responsável</th><th>Ações</th></tr></thead><tbody>${requestRows(filtered, true)}</tbody></table></div>
-      </section>${selected ? detailsMarkup(selected, true) : ""}`;
+      </section>${selected ? detailsMarkup(selected, selected.status !== "resolved") : ""}`;
   }
 
   function guidanceView() {
@@ -611,11 +627,16 @@
       target.disabled = true;
       try {
         const id = Number(target.dataset.id);
+        const resolvedFromHumanQueue = action === "resolve" && state.route === "queue";
         await (action === "resolve" ? Api.resolve(id) : Api.escalate(id));
         state.requests = await Api.list();
         if (action === "escalate") {
           state.humanConfirmation = id;
           render();
+        } else if (resolvedFromHumanQueue) {
+          state.selectedId = null;
+          render();
+          toast("Solicitação marcada como concluída.");
         } else {
           location.hash = "mine";
           toast("Demanda encerrada com sucesso.");
