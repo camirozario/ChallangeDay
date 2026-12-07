@@ -11,7 +11,6 @@
     loading: true,
     error: "",
     mobileOpen: false,
-    sidebarCollapsed: localStorage.getItem("pulse-sidebar-collapsed") === "true",
     usingApi: false,
     filters: { priority: "all", status: "all" },
   };
@@ -262,10 +261,9 @@
 
   function shell(content) {
     return `
-      <div class="app-shell ${state.sidebarCollapsed ? "sidebar-collapsed" : ""}">
+      <div class="app-shell">
         ${state.mobileOpen ? '<button class="sidebar-overlay" data-action="close-menu" aria-label="Fechar menu"></button>' : ""}
         <aside class="sidebar ${state.mobileOpen ? "open" : ""}" aria-label="Navegação principal">
-          <button class="btn ghost icon-only sidebar-toggle" data-action="toggle-sidebar" aria-label="${state.sidebarCollapsed ? "Expandir" : "Recolher"} menu lateral" aria-expanded="${!state.sidebarCollapsed}">${icon("more")}</button>
           <a class="brand" href="#dashboard" aria-label="Pulse — página inicial">
             <span class="brand-mark">${icon("pulse")}</span>
             <span class="brand-copy"><strong>Pulse</strong><small>Talent Flow · Zappts</small></span>
@@ -287,7 +285,7 @@
         </aside>
         <div class="main-shell">
           <header class="topbar">
-            <button class="btn ghost icon-only mobile-menu" data-action="open-menu" aria-label="Abrir menu">${icon("menu")}</button>
+            <button class="btn ghost icon-only mobile-menu" data-action="open-menu" aria-label="Abrir menu">${icon("more")}</button>
             <div class="connection-status" title="${state.usingApi ? "Flask + SQLite" : "Persistência local do navegador"}">
               <span class="connection-dot ${state.usingApi ? "" : "local"}"></span>
               ${state.usingApi ? "API local conectada" : "Modo demonstração"}
@@ -566,11 +564,6 @@
     const action = target.dataset.action;
     if (action === "open-menu") { state.mobileOpen = true; render(); }
     if (action === "close-menu") { state.mobileOpen = false; render(); }
-    if (action === "toggle-sidebar") {
-      state.sidebarCollapsed = !state.sidebarCollapsed;
-      localStorage.setItem("pulse-sidebar-collapsed", String(state.sidebarCollapsed));
-      render();
-    }
     if (action === "retry") loadRequests();
     if (action === "select-request") { state.selectedId = Number(target.dataset.id); location.hash = "queue"; if (state.route === "queue") render(); }
     if (action === "review-priority") {
