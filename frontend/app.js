@@ -259,8 +259,8 @@
   };
 
   const navItems = [
-    ["dashboard", "home", "Início"], ["new", "plus", "Nova solicitação"],
-    ["mine", "file", "Minhas solicitações"], ["queue", "inbox", "Solicitações recebidas"],
+    ["dashboard", "home", "Início"], ["queue", "inbox", "Solicitações recebidas"],
+    ["new", "plus", "Nova solicitação"], ["mine", "file", "Minhas solicitações"],
   ];
 
   function shell(content) {
@@ -334,21 +334,21 @@
   }
 
   function dashboardView() {
+    const receivedRequests = state.requests.filter((item) => item.status === "human_review");
     const counts = {
-      received: state.requests.length,
+      received: receivedRequests.length,
       progress: state.requests.filter((item) => ["processing", "human_review"].includes(item.status)).length,
       waiting: state.requests.filter((item) => item.status === "open").length,
       resolved: state.requests.filter((item) => item.status === "resolved").length,
     };
-    const actionable = state.requests.filter((item) => item.status !== "resolved");
-    return `${pageHeader("Visão geral", `Olá, ${CURRENT_USER.name.split(" ")[0]}!`, "Acompanhe suas solicitações que ainda precisam de resolução.", `<a class="btn" href="#new">${icon("plus")}Nova solicitação</a>`)}
+    return `${pageHeader("Visão geral", `Olá, ${CURRENT_USER.name.split(" ")[0]}!`, "Acompanhe as solicitações recebidas pela equipe e o andamento da operação.", `<a class="btn" href="#new">${icon("plus")}Nova solicitação</a>`)}
       <section class="grid stats" aria-label="Indicadores da operação">
         ${[[counts.received,"Recebidas"],[counts.progress,"Atrasadas"],[counts.waiting,"Aguardando"],[counts.resolved,"Concluídas"]].map(([value,label]) => `<article class="panel stat"><strong class="stat-value">${value}</strong><span class="stat-label">${label}</span></article>`).join("")}
       </section>
       <div>
         <section class="panel" aria-labelledby="recent-title">
-          <div class="panel-header"><div><h2 id="recent-title">Minhas solicitações para resolver</h2><p class="subtitle">Demandas abertas, aguardando orientação ou atendimento.</p></div></div>
-          <div class="panel-body table-wrap"><table><thead><tr><th>Data</th><th>Solicitação</th><th>Prioridade</th><th>Status</th><th>Responsável</th></tr></thead><tbody>${requestRows(actionable.slice(0, 5))}</tbody></table></div>
+          <div class="panel-header"><div><h2 id="recent-title">Solicitações recebidas</h2><p class="subtitle">Demandas encaminhadas para análise e atendimento da equipe.</p></div></div>
+          <div class="panel-body table-wrap"><table><thead><tr><th>Data</th><th>Solicitação</th><th>Prioridade</th><th>Status</th><th>Responsável</th></tr></thead><tbody>${requestRows(receivedRequests.slice(0, 5))}</tbody></table></div>
         </section>
       </div>`;
   }
