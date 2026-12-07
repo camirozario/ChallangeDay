@@ -26,6 +26,7 @@ class PulseApiTest(unittest.TestCase):
             "requesterSector": "Operações",
             "targetSector": "Tecnologia",
             "category": category,
+            "desiredDate": "2026-12-15",
             "title": "Solicitação de teste",
             "description": "Solicitação criada durante o teste automatizado.",
             "impact": "normal",

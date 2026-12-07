@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from .extensions import db
 
@@ -16,6 +16,7 @@ class Request(db.Model):
     target_sector = db.Column(db.String(120), nullable=False, default="Operações")
     category = db.Column(db.String(120), nullable=False)
     title = db.Column(db.String(180), nullable=False, default="Solicitação")
+    desired_date = db.Column(db.Date, nullable=False, default=date.today)
     description = db.Column(db.Text, nullable=False)
     impact = db.Column(db.String(20), nullable=True)
     impact_score = db.Column(db.Integer, nullable=False, default=0)
@@ -55,6 +56,7 @@ class Request(db.Model):
             "targetSector": self.target_sector,
             "category": self.category,
             "title": self.title,
+            "desiredDate": self.desired_date.isoformat() if self.desired_date else None,
             "description": self.description,
             "impact": self.impact,
             "impactScore": self.impact_score,

@@ -1,4 +1,5 @@
 from pathlib import Path
+from datetime import date
 from uuid import uuid4
 
 from flask import Blueprint, current_app, jsonify, request
@@ -69,6 +70,7 @@ def create_request():
         "requesterSector",
         "targetSector",
         "category",
+        "desiredDate",
         "title",
         "description",
         "impact",
@@ -85,6 +87,7 @@ def create_request():
         requester_sector=payload["requesterSector"].strip(),
         target_sector=payload["targetSector"].strip(),
         category=payload["category"].strip(),
+        desired_date=date.fromisoformat(payload["desiredDate"]),
         title=payload["title"].strip(),
         description=payload["description"].strip(),
         impact=payload["impact"],
@@ -122,6 +125,8 @@ def update_request(item_id):
     for source, target in fields.items():
         if source in payload:
             setattr(item, target, payload[source])
+    if "desiredDate" in payload:
+        item.desired_date = date.fromisoformat(payload["desiredDate"])
     add_event(item, payload.get("historyEvent", "Solicitação atualizada"))
     db.session.commit()
     return item.to_dict()

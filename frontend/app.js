@@ -49,6 +49,11 @@
     })[character]);
 
   const nowIso = () => new Date().toISOString();
+  const todayInputValue = () => {
+    const today = new Date();
+    const pad = (value) => String(value).padStart(2, "0");
+    return `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+  };
   const formatDate = (value, includeTime = false) => {
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return "—";
@@ -57,6 +62,7 @@
       hour: includeTime ? "2-digit" : undefined, minute: includeTime ? "2-digit" : undefined,
     }).format(date);
   };
+  const formatDesiredDate = (value) => formatDate(/^\d{4}-\d{2}-\d{2}$/.test(value || "") ? `${value}T12:00:00` : value);
 
   const labels = {
     priority: { high: "Alta", medium: "Média", low: "Baixa" },
@@ -132,7 +138,7 @@
 
   const additionalReceivedDemoRequests = (timestamp = nowIso()) => [
     {
-      id: 1001, demoKey: "permissions-report", title: "Ajuste de permissão no relatório", requesterName: "Beatriz Lima", requesterSector: "Pessoas", targetSector: "Operações", category: "access",
+      id: 1001, demoKey: "permissions-report", title: "Ajuste de permissão no relatório", requesterName: "Beatriz Lima", requesterSector: "Pessoas", targetSector: "Operações", category: "access", desiredDate: todayInputValue(),
       description: "Precisamos liberar o relatório operacional para a liderança de Pessoas.", impact: "blocked", impactScore: 2,
       affectedPeople: "team", affectedScore: 1, urgency: "today", urgencyScore: 3, priorityScore: 6,
       calculatedPriority: "high", criticalIncident: false, priority: "high", status: "human_review", assignee: "Marina",
@@ -142,7 +148,7 @@
       ], createdAt: timestamp, updatedAt: timestamp,
     },
     {
-      id: 1002, demoKey: "supplier-registration", title: "Revisão de cadastro de fornecedor", requesterName: "Carlos Mendes", requesterSector: "Financeiro", targetSector: "Operações", category: "registration",
+      id: 1002, demoKey: "supplier-registration", title: "Revisão de cadastro de fornecedor", requesterName: "Carlos Mendes", requesterSector: "Financeiro", targetSector: "Operações", category: "registration", desiredDate: todayInputValue(),
       description: "O cadastro do novo fornecedor precisa ser revisado antes do próximo pagamento.", impact: "impaired", impactScore: 1,
       affectedPeople: "team", affectedScore: 1, urgency: "week", urgencyScore: 1, priorityScore: 3,
       calculatedPriority: "medium", criticalIncident: false, priority: "medium", status: "human_review", assignee: "Marina",
@@ -152,7 +158,7 @@
       ], createdAt: timestamp, updatedAt: timestamp,
     },
     {
-      id: 1003, demoKey: "commercial-spreadsheet", title: "Correção de integração da planilha", requesterName: "Juliana Rocha", requesterSector: "Comercial", targetSector: "Operações", category: "spreadsheet",
+      id: 1003, demoKey: "commercial-spreadsheet", title: "Correção de integração da planilha", requesterName: "Juliana Rocha", requesterSector: "Comercial", targetSector: "Operações", category: "spreadsheet", desiredDate: todayInputValue(),
       description: "A planilha comercial deixou de atualizar os dados no painel operacional.", impact: "impaired", impactScore: 1,
       affectedPeople: "multiple", affectedScore: 2, urgency: "week", urgencyScore: 1, priorityScore: 4,
       calculatedPriority: "medium", criticalIncident: false, priority: "medium", status: "resolved", assignee: "Marina",
@@ -168,7 +174,7 @@
     const today = nowIso();
     return [
       {
-        id: 4, title: "Acesso ao painel de indicadores", requesterName: "Rafael Costa", requesterSector: "Financeiro", targetSector: "Operações", category: "access",
+        id: 4, title: "Acesso ao painel de indicadores", requesterName: "Rafael Costa", requesterSector: "Financeiro", targetSector: "Operações", category: "access", desiredDate: todayInputValue(),
         description: "A equipe financeira precisa de acesso ao painel de indicadores para o fechamento mensal.",
         impact: "blocked", impactScore: 2, affectedPeople: "team", affectedScore: 1,
         urgency: "week", urgencyScore: 1, priorityScore: 4,
@@ -180,7 +186,7 @@
         ], createdAt: today, updatedAt: today,
       },
       {
-        id: 1, title: "Acesso ao sistema interno", requesterName: "Marina Alves", requesterSector: "Operações", targetSector: "Tecnologia", category: "access",
+        id: 1, title: "Acesso ao sistema interno", requesterName: "Marina Alves", requesterSector: "Operações", targetSector: "Tecnologia", category: "access", desiredDate: todayInputValue(),
         description: "Preciso de acesso ao sistema interno para a equipe.", impact: "blocked", impactScore: 2,
         affectedPeople: "team", affectedScore: 1, urgency: "today", urgencyScore: 3,
         priorityScore: 6,
@@ -192,7 +198,7 @@
         ], createdAt: today, updatedAt: today,
       },
       {
-        id: 2, title: "Cadastro de pessoa colaboradora", requesterName: "Ana Lima", requesterSector: "Pessoas", targetSector: "Operações", category: "registration",
+        id: 2, title: "Cadastro de pessoa colaboradora", requesterName: "Ana Lima", requesterSector: "Pessoas", targetSector: "Operações", category: "registration", desiredDate: todayInputValue(),
         description: "Cadastro de uma nova pessoa colaboradora.", impact: "impaired", impactScore: 1,
         affectedPeople: "team", affectedScore: 1, urgency: "week", urgencyScore: 1,
         priorityScore: 3, calculatedPriority: "medium", criticalIncident: false,
@@ -201,7 +207,7 @@
         history: [{ id: 3, event: "Solicitação criada", createdAt: today }], createdAt: today, updatedAt: today,
       },
       {
-        id: 3, title: "Atualização de planilha compartilhada", requesterName: "Eli Souza", requesterSector: "Financeiro", targetSector: "Operações", category: "spreadsheet",
+        id: 3, title: "Atualização de planilha compartilhada", requesterName: "Eli Souza", requesterSector: "Financeiro", targetSector: "Operações", category: "spreadsheet", desiredDate: todayInputValue(),
         description: "Atualização de uma planilha compartilhada.", impact: "normal", impactScore: 0,
         affectedPeople: "self", affectedScore: 0, urgency: "wait", urgencyScore: 0,
         priorityScore: 0, calculatedPriority: "low", criticalIncident: false,
@@ -221,6 +227,7 @@
           const migrated = saved.map((item) => ({
             ...item,
             targetSector: item.targetSector || (item.requesterName === CURRENT_USER.name ? "Tecnologia" : "Operações"),
+            desiredDate: item.desiredDate || todayInputValue(),
           }));
           const demoKeys = new Set(migrated.map((item) => item.demoKey).filter(Boolean));
           const missingDemos = additionalReceivedDemoRequests().filter((item) => !demoKeys.has(item.demoKey));
@@ -425,10 +432,11 @@
   }
 
   function requestRows(items, showDetailsAction = false, linkToHumanQueue = true, showTargetSector = false) {
-    if (!items.length) return `<tr><td class="empty-table-cell" colspan="${showDetailsAction ? 7 : 5}">Nenhuma solicitação encontrada.</td></tr>`;
+    if (!items.length) return `<tr><td class="empty-table-cell" colspan="${showDetailsAction ? 8 : 6}">Nenhuma solicitação encontrada.</td></tr>`;
     return items.map((item) => `
       <tr>
-        <td data-label="Data">${formatDate(item.createdAt)}</td>
+        <td data-label="Data de envio">${formatDate(item.createdAt)}</td>
+        <td data-label="Data desejada">${formatDesiredDate(item.desiredDate)}</td>
         <td data-label="Título">${showDetailsAction || !linkToHumanQueue ? escapeHtml(item.title || labels.category[item.category]) : `<button class="table-link" data-action="select-request" data-id="${item.id}">${escapeHtml(item.title || labels.category[item.category])}</button>`}</td>
         <td data-label="Setor">${escapeHtml((showTargetSector || !linkToHumanQueue ? item.targetSector : item.requesterSector) || "—")}</td>
         <td data-label="Prioridade">${badge("priority", item.priority)}</td>
@@ -457,7 +465,7 @@
       <div>
         <section class="panel" aria-labelledby="recent-title">
           <div class="panel-header"><div><h2 id="recent-title">Solicitações recebidas</h2><p class="subtitle">Demandas encaminhadas para análise e atendimento da equipe.</p></div></div>
-          <div class="panel-body table-wrap"><table class="requests-table"><thead><tr><th>Data</th><th>Título</th><th>Setor responsável</th><th>Prioridade</th><th>Responsável</th></tr></thead><tbody>${requestRows(receivedRequests.slice(0, 5), false, true, true)}</tbody></table></div>
+          <div class="panel-body table-wrap"><table class="requests-table"><thead><tr><th>Data de envio</th><th>Data desejada</th><th>Título</th><th>Setor responsável</th><th>Prioridade</th><th>Responsável</th></tr></thead><tbody>${requestRows(receivedRequests.slice(0, 5), false, true, true)}</tbody></table></div>
         </section>
       </div>`;
   }
@@ -473,6 +481,7 @@
             <div class="field"><label for="requesterSector">Área</label><input class="input predefined" id="requesterSector" name="requesterSector" value="${CURRENT_USER.sector}" readonly aria-readonly="true"><span class="field-help">Preenchida pelo perfil da pessoa.</span></div>
             <div class="field"><label for="targetSector">Setor responsável <span class="required">*</span></label><select class="input" id="targetSector" name="targetSector" required><option value="">Selecione o setor de destino</option>${SECTORS.map((sector) => `<option value="${sector}">${sector}</option>`).join("")}</select></div>
             <div class="field"><label for="category">Categoria <span class="required">*</span></label><select class="input" id="category" name="category" required><option value="">Selecione</option>${Object.entries(labels.category).map(([value,label]) => `<option value="${value}">${label}</option>`).join("")}</select></div>
+            <div class="field full"><label for="desiredDate">Data desejada <span class="required">*</span></label><input class="input" id="desiredDate" name="desiredDate" type="date" min="${todayInputValue()}" required></div>
             <div class="field full"><label for="title">Título da solicitação <span class="required">*</span></label><input class="input" id="title" name="title" maxlength="120" placeholder="Resuma a solicitação em uma frase curta" required></div>
             <div class="field"><label for="impact">Impacto na atividade <span class="required">*</span></label><select class="input" id="impact" name="impact" required><option value="">Selecione</option><option value="normal">Atividade continua normalmente</option><option value="impaired">Atividade prejudicada</option><option value="blocked">Atividade bloqueada</option></select></div>
             <div class="field"><label for="affectedPeople">Pessoas afetadas <span class="required">*</span></label><select class="input" id="affectedPeople" name="affectedPeople" required><option value="">Selecione</option><option value="self">Somente eu</option><option value="team">Minha equipe</option><option value="multiple">Várias equipes</option></select></div>
@@ -490,7 +499,7 @@
   function mineView() {
     const myRequests = state.requests.filter((item) => item.requesterName === CURRENT_USER.name);
     return `${pageHeader("Acompanhamento", "Minhas solicitações", "Consulte o status das solicitações feitas por você.", `<a class="btn" href="#new">${icon("plus")}Nova solicitação</a>`)}
-      <section class="panel"><div class="panel-header"><h2>Solicitações feitas por mim</h2></div><div class="panel-body table-wrap"><table class="requests-table"><thead><tr><th>Data</th><th>Título</th><th>Setor responsável</th><th>Prioridade</th><th>Responsável</th></tr></thead><tbody>${requestRows(myRequests, false, false)}</tbody></table></div></section>`;
+      <section class="panel"><div class="panel-header"><h2>Solicitações feitas por mim</h2></div><div class="panel-body table-wrap"><table class="requests-table"><thead><tr><th>Data de envio</th><th>Data desejada</th><th>Título</th><th>Setor responsável</th><th>Prioridade</th><th>Responsável</th></tr></thead><tbody>${requestRows(myRequests, false, false)}</tbody></table></div></section>`;
   }
 
   function selectedRequest() {
@@ -506,7 +515,7 @@
       ? `<button class="btn secondary" data-action="reopen" data-id="${item.id}">${icon("arrow")}Marcar como não concluída</button>`
       : `<button class="btn" data-action="resolve" data-id="${item.id}">${icon("check")}Marcar como concluída</button>`;
     return `<div class="grid details-grid">
-      <article class="panel detail-card"><h3>Detalhes da solicitação</h3><dl class="detail-list"><dt>Título</dt><dd>${escapeHtml(item.title || "—")}</dd><dt>Solicitante</dt><dd>${escapeHtml(item.requesterName)}</dd><dt>Área solicitante</dt><dd>${escapeHtml(item.requesterSector)}</dd><dt>Setor responsável</dt><dd>${escapeHtml(item.targetSector || "—")}</dd><dt>Categoria</dt><dd>${escapeHtml(labels.category[item.category] || item.category)}</dd><dt>Descrição</dt><dd>${escapeHtml(item.description)}</dd><dt>Impacto</dt><dd>${escapeHtml(labels.impact[item.impact] || "—")} (${item.impactScore ?? 0} pontos)</dd><dt>Pessoas afetadas</dt><dd>${escapeHtml(labels.affectedPeople[item.affectedPeople] || "—")} (${item.affectedScore ?? 0} pontos)</dd><dt>Urgência</dt><dd>${escapeHtml(labels.urgency[item.urgency] || "—")} (${item.urgencyScore ?? 0} pontos)</dd><dt>Incidente crítico</dt><dd>${item.criticalIncident ? "Sim" : "Não"}</dd><dt>Pontuação total</dt><dd>${item.priorityScore ?? "—"}</dd><dt>Prioridade calculada</dt><dd>${badge("priority", item.calculatedPriority || item.priority)}</dd><dt>Prioridade atual</dt><dd>${badge("priority", item.priority)}</dd><dt>Status</dt><dd>${badge("status", item.status)}</dd></dl><h3>Anexos</h3><div class="file-list">${attachments}</div>${allowPriorityReview ? `<div class="field"><label for="priority-review-${item.id}">Revisar prioridade</label><select class="input" id="priority-review-${item.id}" data-priority-review><option value="low" ${item.priority === "low" ? "selected" : ""}>Baixa</option><option value="medium" ${item.priority === "medium" ? "selected" : ""}>Média</option><option value="high" ${item.priority === "high" ? "selected" : ""}>Alta</option></select><div class="button-row"><button class="btn secondary" data-action="review-priority" data-id="${item.id}">Salvar prioridade revisada</button>${statusAction}</div></div>` : ""}</article>
+      <article class="panel detail-card"><h3>Detalhes da solicitação</h3><dl class="detail-list"><dt>Título</dt><dd>${escapeHtml(item.title || "—")}</dd><dt>Data de envio</dt><dd>${formatDate(item.createdAt, true)}</dd><dt>Data desejada</dt><dd>${formatDesiredDate(item.desiredDate)}</dd><dt>Solicitante</dt><dd>${escapeHtml(item.requesterName)}</dd><dt>Área solicitante</dt><dd>${escapeHtml(item.requesterSector)}</dd><dt>Setor responsável</dt><dd>${escapeHtml(item.targetSector || "—")}</dd><dt>Categoria</dt><dd>${escapeHtml(labels.category[item.category] || item.category)}</dd><dt>Descrição</dt><dd>${escapeHtml(item.description)}</dd><dt>Impacto</dt><dd>${escapeHtml(labels.impact[item.impact] || "—")} (${item.impactScore ?? 0} pontos)</dd><dt>Pessoas afetadas</dt><dd>${escapeHtml(labels.affectedPeople[item.affectedPeople] || "—")} (${item.affectedScore ?? 0} pontos)</dd><dt>Urgência</dt><dd>${escapeHtml(labels.urgency[item.urgency] || "—")} (${item.urgencyScore ?? 0} pontos)</dd><dt>Incidente crítico</dt><dd>${item.criticalIncident ? "Sim" : "Não"}</dd><dt>Pontuação total</dt><dd>${item.priorityScore ?? "—"}</dd><dt>Prioridade calculada</dt><dd>${badge("priority", item.calculatedPriority || item.priority)}</dd><dt>Prioridade atual</dt><dd>${badge("priority", item.priority)}</dd><dt>Status</dt><dd>${badge("status", item.status)}</dd></dl><h3>Anexos</h3><div class="file-list">${attachments}</div>${allowPriorityReview ? `<div class="field"><label for="priority-review-${item.id}">Revisar prioridade</label><select class="input" id="priority-review-${item.id}" data-priority-review><option value="low" ${item.priority === "low" ? "selected" : ""}>Baixa</option><option value="medium" ${item.priority === "medium" ? "selected" : ""}>Média</option><option value="high" ${item.priority === "high" ? "selected" : ""}>Alta</option></select><div class="button-row"><button class="btn secondary" data-action="review-priority" data-id="${item.id}">Salvar prioridade revisada</button>${statusAction}</div></div>` : ""}</article>
       <article class="panel detail-card"><h3>Histórico</h3><ol class="timeline">${(item.history || []).map((entry) => `<li>${escapeHtml(entry.event)}<time datetime="${escapeHtml(entry.createdAt)}">${formatDate(entry.createdAt, true)}</time></li>`).join("")}</ol></article>
     </div>`;
   }
@@ -518,7 +527,7 @@
     return `${pageHeader("Operação humana", "Atendimento humano", "Fila de solicitações que precisam de análise da equipe.")}
       <section class="panel">
         <div class="panel-header"><div><h2>Fila de atendimento</h2><p class="subtitle">Selecione um item para consultar detalhes e histórico.</p></div><div class="filters"><label><span class="sr-only">Filtrar prioridade</span><select class="input" data-filter="priority"><option value="all">Todas as prioridades</option>${Object.entries(labels.priority).map(([v,l]) => `<option value="${v}" ${state.filters.priority===v?"selected":""}>${l}</option>`).join("")}</select></label><label><span class="sr-only">Filtrar status</span><select class="input" data-filter="status"><option value="all">Todos os status</option><option value="human_review" ${state.filters.status==="human_review"?"selected":""}>Atendimento humano</option><option value="resolved" ${state.filters.status==="resolved"?"selected":""}>Concluída</option></select></label></div></div>
-        <div class="panel-body table-wrap"><table class="requests-table with-actions"><thead><tr><th>Data</th><th>Título</th><th>Setor responsável</th><th>Prioridade</th><th>Status</th><th>Responsável</th><th>Ações</th></tr></thead><tbody>${requestRows(filtered, true, true, true)}</tbody></table></div>
+        <div class="panel-body table-wrap"><table class="requests-table with-actions"><thead><tr><th>Data de envio</th><th>Data desejada</th><th>Título</th><th>Setor responsável</th><th>Prioridade</th><th>Status</th><th>Responsável</th><th>Ações</th></tr></thead><tbody>${requestRows(filtered, true, true, true)}</tbody></table></div>
       </section>${selected ? detailsMarkup(selected, true) : ""}`;
   }
 
@@ -654,13 +663,14 @@
       requesterName: String(data.get("requesterName") || "").trim(), requesterSector: String(data.get("requesterSector") || "").trim(),
       targetSector: String(data.get("targetSector") || "").trim(),
       category: String(data.get("category") || "").trim(),
+      desiredDate: String(data.get("desiredDate") || "").trim(),
       title: String(data.get("title") || "").trim(),
       description: String(data.get("description") || "").trim(),
       ...priorityValues,
       ...priorityResult,
       priority: priorityResult.calculatedPriority,
     };
-    if (!payload.requesterName || !payload.requesterSector || !payload.targetSector || !payload.category || !payload.title || !payload.description || !payload.impact || !payload.affectedPeople || !payload.urgency) {
+    if (!payload.requesterName || !payload.requesterSector || !payload.targetSector || !payload.category || !payload.desiredDate || !payload.title || !payload.description || !payload.impact || !payload.affectedPeople || !payload.urgency) {
       message.innerHTML = `<div class="notice error" style="margin-bottom:18px">${icon("alert")}<span>Preencha todos os campos obrigatórios.</span></div>`;
       message.focus();
       return;

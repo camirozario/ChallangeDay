@@ -63,6 +63,7 @@ def ensure_request_columns():
     target_sector_added = "target_sector" not in existing
     columns = {
         "title": "VARCHAR(180) NOT NULL DEFAULT 'Solicitação'",
+        "desired_date": "DATE",
         "target_sector": "VARCHAR(120) NOT NULL DEFAULT 'Operações'",
         "impact": "VARCHAR(20)",
         "impact_score": "INTEGER NOT NULL DEFAULT 0",
@@ -79,6 +80,9 @@ def ensure_request_columns():
             db.session.execute(text(f"ALTER TABLE requests ADD COLUMN {name} {definition}"))
     db.session.execute(
         text("UPDATE requests SET calculated_priority = priority WHERE impact IS NULL")
+    )
+    db.session.execute(
+        text("UPDATE requests SET desired_date = COALESCE(date(created_at, '+5 day'), date('now', '+5 day')) WHERE desired_date IS NULL")
     )
     if target_sector_added:
         db.session.execute(
