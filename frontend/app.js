@@ -130,6 +130,15 @@
     return "wait";
   }
 
+  function isRequestOverdue(item) {
+    if (!item.desiredDate || item.status === "resolved") return false;
+    const [year, month, day] = String(item.desiredDate).split("-").map(Number);
+    if (!year || !month || !day) return false;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return new Date(year, month - 1, day) < today;
+  }
+
   function refreshTimeSensitiveRequest(item) {
     if (!item.desiredDate || item.status === "resolved") return item;
     const urgency = urgencyFromDesiredDate(item.desiredDate);
@@ -477,12 +486,12 @@
     return `<header class="page-header"><div><p class="eyebrow">${eyebrow}</p><h1>${title}</h1><p class="subtitle">${subtitle}</p></div>${action}</header>`;
   }
 
-  function requestRows(items, showDetailsAction = false, linkToHumanQueue = true, showTargetSector = false) {
+  function requestRows(items, showDetailsAction = false, linkToHumanQueue = true, showTargetSector = false, highlightOverdue = false) {
     if (!items.length) return `<tr><td class="empty-table-cell" colspan="${showDetailsAction ? 8 : 6}">Nenhuma solicitação encontrada.</td></tr>`;
     return items.map((item) => {
       const isExpanded = Number(state.selectedId) === Number(item.id);
       return `
-      <tr>
+      <tr class="${highlightOverdue && isRequestOverdue(item) ? "request-overdue" : ""}">
         <td data-label="Data de envio">${formatDate(item.createdAt)}</td>
         <td data-label="Data desejada para resolução">${formatDesiredDate(item.desiredDate)}</td>
         <td data-label="Título">${showDetailsAction || !linkToHumanQueue ? escapeHtml(item.title || labels.category[item.category]) : `<button class="table-link" data-action="select-request" data-id="${item.id}">${escapeHtml(item.title || labels.category[item.category])}</button>`}</td>
@@ -504,7 +513,7 @@
     const receivedRequests = orderReceivedRequests(sectorRequests.filter(wasReceivedByHumanTeam));
     const counts = {
       received: receivedRequests.length,
-      progress: sectorRequests.filter((item) => ["processing", "human_review"].includes(item.status)).length,
+      progress: sectorRequests.filter(isRequestOverdue).length,
       waiting: sectorRequests.filter((item) => item.status === "open").length,
       resolved: sectorRequests.filter((item) => item.status === "resolved").length,
     };
@@ -515,7 +524,7 @@
       <div>
         <section class="panel" aria-labelledby="recent-title">
           <div class="panel-header"><div><h2 id="recent-title">Solicitações recebidas</h2><p class="subtitle">Demandas encaminhadas para análise e atendimento da equipe.</p></div></div>
-          <div class="panel-body table-wrap"><table class="requests-table"><thead><tr><th>Data de envio</th><th>Data desejada para resolução</th><th>Título</th><th>Setor responsável</th><th>Prioridade</th><th>Responsável</th></tr></thead><tbody>${requestRows(receivedRequests.slice(0, 5), false, true, true)}</tbody></table></div>
+          <div class="panel-body table-wrap"><table class="requests-table"><thead><tr><th>Data de envio</th><th>Data desejada para resolução</th><th>Título</th><th>Setor responsável</th><th>Prioridade</th><th>Responsável</th></tr></thead><tbody>${requestRows(receivedRequests.slice(0, 5), false, true, true, true)}</tbody></table></div>
         </section>
       </div>`;
   }

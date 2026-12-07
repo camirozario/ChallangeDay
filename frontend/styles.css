@@ -271,6 +271,9 @@ th { color: var(--muted); font-size: 11px; letter-spacing: .04em; text-transform
 tbody tr { cursor: pointer; }
 tbody tr:hover, tbody tr:focus-within { background: rgba(255,255,255,.035); }
 tbody tr:last-child td { border-bottom: 0; }
+.requests-table .request-overdue td { color: #ffb1bd; background: rgba(255,91,110,.14); border-bottom-color: rgba(255,91,110,.32); }
+.requests-table .request-overdue:hover td, .requests-table .request-overdue:focus-within td { background: rgba(255,91,110,.20); }
+.requests-table .request-overdue .table-link { color: #ffd9df; }
 .inline-details-row:hover, .inline-details-row:focus-within { background: transparent; }
 .inline-details-cell { padding: 0 0 20px; border-bottom: 1px solid var(--line); }
 .inline-details-cell .details-grid { margin-top: 16px; }
