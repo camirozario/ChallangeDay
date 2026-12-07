@@ -514,7 +514,7 @@
       normalizeSector(item.targetSector) === normalizeSector(CURRENT_USER.sector)
       && item.requesterName !== CURRENT_USER.name
     ));
-    const receivedRequests = orderReceivedRequests(sectorRequests.filter(wasReceivedByHumanTeam));
+    const receivedRequests = orderReceivedRequests(sectorRequests.filter((item) => wasReceivedByHumanTeam(item) && item.status !== "resolved"));
     const counts = {
       received: receivedRequests.length,
       progress: sectorRequests.filter(isRequestOverdue).length,
@@ -527,7 +527,7 @@
       </section>
       <div>
         <section class="panel" aria-labelledby="recent-title">
-          <div class="panel-header"><div><h2 id="recent-title">Solicitações recebidas</h2><p class="subtitle">Demandas encaminhadas para análise e atendimento da equipe.</p></div></div>
+          <div class="panel-header"><div><h2 id="recent-title">Solicitações recebidas pendentes</h2><p class="subtitle">Demandas pendentes encaminhadas para análise e atendimento da equipe.</p></div></div>
           <div class="panel-body table-wrap"><table class="requests-table"><thead><tr><th>Data de envio</th><th>Data desejada para resolução</th><th>Título</th><th>Setor responsável</th><th>Responsável</th><th>Prioridade</th></tr></thead><tbody>${requestRows(receivedRequests.slice(0, 5), false, true, true, true)}</tbody></table></div>
         </section>
       </div>`;
