@@ -47,6 +47,39 @@ def calculate_priority(payload):
     }
 
 
+def urgency_from_desired_date(desired_date):
+    days_remaining = (desired_date - date.today()).days
+    if days_remaining <= 0:
+        return "today"
+    if days_remaining <= 7:
+        return "week"
+    return "wait"
+
+
+def refresh_time_sensitive_priority(item):
+    if not item.desired_date or item.status == "resolved":
+        return False
+    urgency = urgency_from_desired_date(item.desired_date)
+    priority = calculate_priority(
+        {
+            "impact": item.impact,
+            "affectedPeople": item.affected_people,
+            "urgency": urgency,
+            "criticalIncident": item.critical_incident,
+        }
+    )
+    changed = item.urgency != urgency or any(
+        getattr(item, field) != value for field, value in priority.items()
+    )
+    item.urgency = urgency
+    for field, value in priority.items():
+        setattr(item, field, value)
+    if not item.priority_reviewed:
+        changed = changed or item.priority != priority["calculated_priority"]
+        item.priority = priority["calculated_priority"]
+    return changed
+
+
 def add_event(item, message):
     item.events.append(RequestEvent(event=message))
 
@@ -59,6 +92,11 @@ def health():
 @api.get("/requests")
 def list_requests():
     items = Request.query.order_by(Request.created_at.desc()).all()
+    changed = False
+    for item in items:
+        changed = refresh_time_sensitive_priority(item) or changed
+    if changed:
+        db.session.commit()
     return jsonify([item.to_dict() for item in items])
 
 
@@ -75,24 +113,25 @@ def create_request():
         "description",
         "impact",
         "affectedPeople",
-        "urgency",
     )
     missing = [field for field in required if not str(payload.get(field, "")).strip()]
     if missing:
         return {"error": "Campos obrigatórios ausentes", "fields": missing}, 400
 
-    priority = calculate_priority(payload)
+    desired_date = date.fromisoformat(payload["desiredDate"])
+    urgency = urgency_from_desired_date(desired_date)
+    priority = calculate_priority({**payload, "urgency": urgency})
     item = Request(
         requester_name=payload["requesterName"].strip(),
         requester_sector=payload["requesterSector"].strip(),
         target_sector=payload["targetSector"].strip(),
         category=payload["category"].strip(),
-        desired_date=date.fromisoformat(payload["desiredDate"]),
+        desired_date=desired_date,
         title=payload["title"].strip(),
         description=payload["description"].strip(),
         impact=payload["impact"],
         affected_people=payload["affectedPeople"],
-        urgency=payload["urgency"],
+        urgency=urgency,
         priority=priority["calculated_priority"],
         **priority,
     )
@@ -104,7 +143,10 @@ def create_request():
 
 @api.get("/requests/<int:item_id>")
 def get_request(item_id):
-    return db.get_or_404(Request, item_id).to_dict()
+    item = db.get_or_404(Request, item_id)
+    if refresh_time_sensitive_priority(item):
+        db.session.commit()
+    return item.to_dict()
 
 
 @api.patch("/requests/<int:item_id>")
@@ -127,6 +169,9 @@ def update_request(item_id):
             setattr(item, target, payload[source])
     if "desiredDate" in payload:
         item.desired_date = date.fromisoformat(payload["desiredDate"])
+    if "priority" in payload:
+        item.priority_reviewed = bool(payload.get("priorityReviewed", True))
+    refresh_time_sensitive_priority(item)
     add_event(item, payload.get("historyEvent", "Solicitação atualizada"))
     db.session.commit()
     return item.to_dict()

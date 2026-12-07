@@ -1,6 +1,7 @@
 import io
 import tempfile
 import unittest
+from datetime import date, timedelta
 
 from app import create_app
 
@@ -26,7 +27,7 @@ class PulseApiTest(unittest.TestCase):
             "requesterSector": "Operações",
             "targetSector": "Tecnologia",
             "category": category,
-            "desiredDate": "2026-12-15",
+            "desiredDate": (date.today() + timedelta(days=10)).isoformat(),
             "title": "Solicitação de teste",
             "description": "Solicitação criada durante o teste automatizado.",
             "impact": "normal",
@@ -93,9 +94,12 @@ class PulseApiTest(unittest.TestCase):
         low = self.create_request()
         medium = self.create_request(impact="blocked", affectedPeople="team")
         high = self.create_request(
-            impact="blocked", affectedPeople="multiple", urgency="week"
+            impact="blocked",
+            affectedPeople="multiple",
+            desiredDate=(date.today() + timedelta(days=5)).isoformat(),
         )
         critical = self.create_request(criticalIncident=True)
+        due_today = self.create_request(desiredDate=date.today().isoformat())
         self.assertEqual(low["priority"], "low")
         self.assertEqual(low["priorityScore"], 0)
         self.assertEqual(medium["priority"], "medium")
@@ -104,6 +108,9 @@ class PulseApiTest(unittest.TestCase):
         self.assertEqual(high["priorityScore"], 5)
         self.assertEqual(critical["priority"], "high")
         self.assertEqual(critical["priorityScore"], 0)
+        self.assertEqual(due_today["urgency"], "today")
+        self.assertEqual(due_today["urgencyScore"], 3)
+        self.assertEqual(due_today["priority"], "medium")
 
     def test_team_can_review_priority(self):
         item = self.create_request()

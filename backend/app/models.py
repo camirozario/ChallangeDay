@@ -28,6 +28,7 @@ class Request(db.Model):
     calculated_priority = db.Column(db.String(20), nullable=False, default="low")
     critical_incident = db.Column(db.Boolean, nullable=False, default=False)
     priority = db.Column(db.String(20), nullable=False, default="medium")
+    priority_reviewed = db.Column(db.Boolean, nullable=False, default=False)
     status = db.Column(db.String(40), nullable=False, default="open")
     assignee = db.Column(db.String(120), nullable=True)
     guidance_title = db.Column(db.String(240), nullable=True)
@@ -68,6 +69,7 @@ class Request(db.Model):
             "calculatedPriority": self.calculated_priority,
             "criticalIncident": self.critical_incident,
             "priority": self.priority,
+            "priorityReviewed": self.priority_reviewed,
             "status": self.status,
             "assignee": self.assignee,
             "guidance": (

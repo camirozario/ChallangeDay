@@ -74,6 +74,7 @@ def ensure_request_columns():
         "priority_score": "INTEGER NOT NULL DEFAULT 0",
         "calculated_priority": "VARCHAR(20) NOT NULL DEFAULT 'low'",
         "critical_incident": "BOOLEAN NOT NULL DEFAULT 0",
+        "priority_reviewed": "BOOLEAN NOT NULL DEFAULT 0",
     }
     for name, definition in columns.items():
         if name not in existing:

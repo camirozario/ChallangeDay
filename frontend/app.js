@@ -55,6 +55,13 @@
     const pad = (value) => String(value).padStart(2, "0");
     return `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
   };
+  const dateInputWithOffset = (days) => {
+    const date = new Date();
+    date.setHours(12, 0, 0, 0);
+    date.setDate(date.getDate() + days);
+    const pad = (value) => String(value).padStart(2, "0");
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  };
   const formatDate = (value, includeTime = false) => {
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return "—";
@@ -110,6 +117,30 @@
     };
   }
 
+  function urgencyFromDesiredDate(desiredDate) {
+    const [year, month, day] = String(desiredDate || "").split("-").map(Number);
+    if (!year || !month || !day) return "wait";
+    const today = new Date();
+    today.setHours(12, 0, 0, 0);
+    const desired = new Date(year, month - 1, day, 12, 0, 0, 0);
+    const daysRemaining = Math.ceil((desired - today) / 86400000);
+    if (daysRemaining <= 0) return "today";
+    if (daysRemaining <= 7) return "week";
+    return "wait";
+  }
+
+  function refreshTimeSensitiveRequest(item) {
+    if (!item.desiredDate || item.status === "resolved") return item;
+    const urgency = urgencyFromDesiredDate(item.desiredDate);
+    const result = calculatePriority({ ...item, urgency });
+    return {
+      ...item,
+      urgency,
+      ...result,
+      priority: item.priorityReviewed ? item.priority : result.calculatedPriority,
+    };
+  }
+
   function wasReceivedByHumanTeam(item) {
     if (item.status === "human_review") return true;
     return (item.history || []).some((entry) => {
@@ -139,7 +170,7 @@
 
   const additionalReceivedDemoRequests = (timestamp = nowIso()) => [
     {
-      id: 1001, demoKey: "permissions-report", title: "Ajuste de permissão no relatório", requesterName: "Beatriz Lima", requesterSector: "Pessoas", targetSector: "Operações", category: "access", desiredDate: todayInputValue(),
+      id: 1001, demoKey: "permissions-report", title: "Ajuste de permissão no relatório", requesterName: "Beatriz Lima", requesterSector: "Pessoas", targetSector: "Operações", category: "access", desiredDate: dateInputWithOffset(0),
       description: "Precisamos liberar o relatório operacional para a liderança de Pessoas.", impact: "blocked", impactScore: 2,
       affectedPeople: "team", affectedScore: 1, urgency: "today", urgencyScore: 3, priorityScore: 6,
       calculatedPriority: "high", criticalIncident: false, priority: "high", status: "human_review", assignee: "Marina",
@@ -149,7 +180,7 @@
       ], createdAt: timestamp, updatedAt: timestamp,
     },
     {
-      id: 1002, demoKey: "supplier-registration", title: "Revisão de cadastro de fornecedor", requesterName: "Carlos Mendes", requesterSector: "Financeiro", targetSector: "Operações", category: "registration", desiredDate: todayInputValue(),
+      id: 1002, demoKey: "supplier-registration", title: "Revisão de cadastro de fornecedor", requesterName: "Carlos Mendes", requesterSector: "Financeiro", targetSector: "Operações", category: "registration", desiredDate: dateInputWithOffset(5),
       description: "O cadastro do novo fornecedor precisa ser revisado antes do próximo pagamento.", impact: "impaired", impactScore: 1,
       affectedPeople: "team", affectedScore: 1, urgency: "week", urgencyScore: 1, priorityScore: 3,
       calculatedPriority: "medium", criticalIncident: false, priority: "medium", status: "human_review", assignee: "Marina",
@@ -159,7 +190,7 @@
       ], createdAt: timestamp, updatedAt: timestamp,
     },
     {
-      id: 1003, demoKey: "commercial-spreadsheet", title: "Correção de integração da planilha", requesterName: "Juliana Rocha", requesterSector: "Comercial", targetSector: "Operações", category: "spreadsheet", desiredDate: todayInputValue(),
+      id: 1003, demoKey: "commercial-spreadsheet", title: "Correção de integração da planilha", requesterName: "Juliana Rocha", requesterSector: "Comercial", targetSector: "Operações", category: "spreadsheet", desiredDate: dateInputWithOffset(7),
       description: "A planilha comercial deixou de atualizar os dados no painel operacional.", impact: "impaired", impactScore: 1,
       affectedPeople: "multiple", affectedScore: 2, urgency: "week", urgencyScore: 1, priorityScore: 4,
       calculatedPriority: "medium", criticalIncident: false, priority: "medium", status: "resolved", assignee: "Marina",
@@ -175,7 +206,7 @@
     const today = nowIso();
     return [
       {
-        id: 4, title: "Acesso ao painel de indicadores", requesterName: "Rafael Costa", requesterSector: "Financeiro", targetSector: "Operações", category: "access", desiredDate: todayInputValue(),
+        id: 4, title: "Acesso ao painel de indicadores", requesterName: "Rafael Costa", requesterSector: "Financeiro", targetSector: "Operações", category: "access", desiredDate: dateInputWithOffset(4),
         description: "A equipe financeira precisa de acesso ao painel de indicadores para o fechamento mensal.",
         impact: "blocked", impactScore: 2, affectedPeople: "team", affectedScore: 1,
         urgency: "week", urgencyScore: 1, priorityScore: 4,
@@ -187,7 +218,7 @@
         ], createdAt: today, updatedAt: today,
       },
       {
-        id: 1, title: "Acesso ao sistema interno", requesterName: "Marina Alves", requesterSector: "Operações", targetSector: "Tecnologia", category: "access", desiredDate: todayInputValue(),
+        id: 1, title: "Acesso ao sistema interno", requesterName: "Marina Alves", requesterSector: "Operações", targetSector: "Tecnologia", category: "access", desiredDate: dateInputWithOffset(0),
         description: "Preciso de acesso ao sistema interno para a equipe.", impact: "blocked", impactScore: 2,
         affectedPeople: "team", affectedScore: 1, urgency: "today", urgencyScore: 3,
         priorityScore: 6,
@@ -199,7 +230,7 @@
         ], createdAt: today, updatedAt: today,
       },
       {
-        id: 2, title: "Cadastro de pessoa colaboradora", requesterName: "Ana Lima", requesterSector: "Pessoas", targetSector: "Operações", category: "registration", desiredDate: todayInputValue(),
+        id: 2, title: "Cadastro de pessoa colaboradora", requesterName: "Ana Lima", requesterSector: "Pessoas", targetSector: "Operações", category: "registration", desiredDate: dateInputWithOffset(6),
         description: "Cadastro de uma nova pessoa colaboradora.", impact: "impaired", impactScore: 1,
         affectedPeople: "team", affectedScore: 1, urgency: "week", urgencyScore: 1,
         priorityScore: 3, calculatedPriority: "medium", criticalIncident: false,
@@ -208,7 +239,7 @@
         history: [{ id: 3, event: "Solicitação criada", createdAt: today }], createdAt: today, updatedAt: today,
       },
       {
-        id: 3, title: "Atualização de planilha compartilhada", requesterName: "Eli Souza", requesterSector: "Financeiro", targetSector: "Operações", category: "spreadsheet", desiredDate: todayInputValue(),
+        id: 3, title: "Atualização de planilha compartilhada", requesterName: "Eli Souza", requesterSector: "Financeiro", targetSector: "Operações", category: "spreadsheet", desiredDate: dateInputWithOffset(20),
         description: "Atualização de uma planilha compartilhada.", impact: "normal", impactScore: 0,
         affectedPeople: "self", affectedScore: 0, urgency: "wait", urgencyScore: 0,
         priorityScore: 0, calculatedPriority: "low", criticalIncident: false,
@@ -225,7 +256,7 @@
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
         if (Array.isArray(saved)) {
-          const migrated = saved.map((item) => ({
+          const migrated = saved.map((item) => refreshTimeSensitiveRequest({
             ...item,
             targetSector: item.targetSector || (item.requesterName === CURRENT_USER.name ? "Tecnologia" : "Operações"),
             desiredDate: item.desiredDate || todayInputValue(),
@@ -497,7 +528,7 @@
             <div class="field full"><label for="title">Título da solicitação <span class="required">*</span></label><input class="input" id="title" name="title" maxlength="120" placeholder="Resuma a solicitação em uma frase curta" required></div>
             <div class="field"><label for="impact">Impacto na atividade <span class="required">*</span></label><select class="input" id="impact" name="impact" required><option value="">Selecione</option><option value="normal">Atividade continua normalmente</option><option value="impaired">Atividade prejudicada</option><option value="blocked">Atividade bloqueada</option></select></div>
             <div class="field"><label for="affectedPeople">Pessoas afetadas <span class="required">*</span></label><select class="input" id="affectedPeople" name="affectedPeople" required><option value="">Selecione</option><option value="self">Somente eu</option><option value="team">Minha equipe</option><option value="multiple">Várias equipes</option></select></div>
-            <div class="field priority-row-field"><label for="urgency">Urgência <span class="required">*</span></label><select class="input" id="urgency" name="urgency" required><option value="">Selecione</option><option value="wait">Pode aguardar</option><option value="week">Precisa ser resolvido nesta semana</option><option value="today">Precisa ser resolvido hoje</option></select></div>
+            <div class="field priority-row-field"><label for="urgency">Urgência automática</label><select class="input predefined" id="urgency" name="urgency" disabled aria-describedby="urgency-help"><option value="wait">Pode aguardar</option><option value="week">Precisa ser resolvido nesta semana</option><option value="today">Precisa ser resolvido hoje</option></select><span class="field-help" id="urgency-help">Calculada a partir da data desejada.</span></div>
             <div class="field priority-row-field"><label for="priority">Prioridade calculada</label><select class="input predefined" id="priority" name="priority" disabled aria-describedby="priority-help"><option value="low">Baixa</option><option value="medium">Média</option><option value="high">Alta</option></select><span class="field-help" id="priority-help">Calculada pelo sistema a partir dos critérios.</span></div>
             <div class="field full"><label class="button-row" for="criticalIncident"><input id="criticalIncident" name="criticalIncident" type="checkbox"> Incidente crítico confirmado</label></div>
             <div class="field full"><label for="description">Descrição da solicitação <span class="required">*</span></label><textarea class="input" id="description" name="description" maxlength="500" placeholder="Conte o que você precisa, incluindo contexto e resultado esperado." required></textarea><div class="field-help"><span>Não inclua senhas ou dados sensíveis.</span><span id="description-count">0 / 500</span></div></div>
@@ -627,7 +658,7 @@
       ["dragleave", "drop"].forEach((name) => upload.addEventListener(name, (event) => { event.preventDefault(); upload.classList.remove("drag"); }));
     }
     document.getElementById("request-form")?.addEventListener("submit", submitRequest);
-    const priorityInputs = ["impact", "affectedPeople", "urgency", "criticalIncident"]
+    const priorityInputs = ["impact", "affectedPeople", "desiredDate", "criticalIncident"]
       .map((id) => document.getElementById(id))
       .filter(Boolean);
     priorityInputs.forEach((element) => element.addEventListener("change", updatePriorityPreview));
@@ -647,8 +678,11 @@
   }
 
   function updatePriorityPreview() {
+    const desiredDate = document.getElementById("desiredDate");
+    const urgency = document.getElementById("urgency");
     const priority = document.getElementById("priority");
     if (!priority) return;
+    urgency.value = urgencyFromDesiredDate(desiredDate?.value);
     priority.value = calculatePriority(readPriorityValues()).calculatedPriority;
   }
 
@@ -754,7 +788,7 @@
     if (action === "review-priority") {
       const id = Number(target.dataset.id);
       const priority = document.querySelector("[data-priority-review]").value;
-      await Api.patch(id, { priority }, `Prioridade revisada pela equipe para ${labels.priority[priority]}`);
+      await Api.patch(id, { priority, priorityReviewed: true }, `Prioridade revisada pela equipe para ${labels.priority[priority]}`);
       state.requests = await Api.list();
       render();
       toast("Prioridade revisada com sucesso.");
@@ -797,6 +831,17 @@
     state.route = routes.has(location.hash.slice(1)) ? location.hash.slice(1) : "dashboard";
     await loadRequests();
   }
+
+  async function refreshAgingPriorities() {
+    if (state.loading || state.error || state.route === "new" || state.humanConfirmation) return;
+    state.requests = await Api.list();
+    render();
+  }
+
+  window.setInterval(() => refreshAgingPriorities().catch(() => {}), 15 * 60 * 1000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") refreshAgingPriorities().catch(() => {});
+  });
 
   init();
 })();
