@@ -144,9 +144,9 @@ a { color: inherit; }
 .sidebar-footer { margin-top: auto; padding: 16px 10px 2px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 1.5; }
 .sidebar-footer strong { color: var(--text); }
 .zappts-signature { margin-top: 18px; padding-top: 14px; display: flex; align-items: center; justify-content: center; gap: 7px; border-top: 1px solid var(--line); }
-.zappts-logo-frame { position: relative; width: 26px; height: 26px; flex: 0 0 26px; overflow: hidden; }
-.zappts-logo-frame img { width: 26px; height: 26px; display: block; object-fit: contain; filter: grayscale(1) invert(1); mix-blend-mode: screen; }
-.zappts-wordmark { color: var(--brand-petrol); font-size: 18px; font-weight: 600; letter-spacing: -.5px; }
+.zappts-logo-frame { position: relative; width: 26px; height: 26px; flex: 0 0 26px; overflow: hidden; border: 0; background: transparent; }
+.zappts-logo-frame img { width: 26px; height: 26px; display: block; object-fit: contain; background: transparent; filter: grayscale(1) contrast(8) invert(1); mix-blend-mode: screen; }
+.zappts-wordmark { color: var(--brand-orange); font-size: 18px; font-weight: 700; letter-spacing: -.5px; }
 .sidebar-collapsed .brand { justify-content: center; padding-inline: 0; margin-top: 42px; }
 .sidebar-collapsed .nav-label,
 .sidebar-collapsed .sidebar-footer-copy,
