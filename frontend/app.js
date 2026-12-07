@@ -496,9 +496,9 @@
         <td data-label="Data desejada para resolução">${formatDesiredDate(item.desiredDate)}</td>
         <td data-label="Título">${showDetailsAction || !linkToHumanQueue ? escapeHtml(item.title || labels.category[item.category]) : `<button class="table-link" data-action="select-request" data-id="${item.id}">${escapeHtml(item.title || labels.category[item.category])}</button>`}</td>
         <td data-label="Setor">${escapeHtml((showTargetSector || !linkToHumanQueue ? item.targetSector : item.requesterSector) || "—")}</td>
-        <td data-label="Prioridade">${badge("priority", item.priority)}</td>
         ${showDetailsAction ? `<td data-label="Status">${badge("status", item.status)}</td>` : ""}
         <td data-label="Responsável">${escapeHtml(item.assignee || "—")}</td>
+        <td data-label="Prioridade">${badge("priority", item.priority)}</td>
         ${showDetailsAction ? `<td data-label="Ações"><button class="btn secondary small" data-action="toggle-request-details" data-id="${item.id}" aria-expanded="${isExpanded}">${icon(isExpanded ? "close" : "search")}${isExpanded ? "Ocultar" : "Detalhes"}</button></td>` : ""}
       </tr>
       ${showDetailsAction && isExpanded ? `<tr class="inline-details-row"><td class="inline-details-cell" colspan="8">${detailsMarkup(item, true)}</td></tr>` : ""}`;
@@ -524,7 +524,7 @@
       <div>
         <section class="panel" aria-labelledby="recent-title">
           <div class="panel-header"><div><h2 id="recent-title">Solicitações recebidas</h2><p class="subtitle">Demandas encaminhadas para análise e atendimento da equipe.</p></div></div>
-          <div class="panel-body table-wrap"><table class="requests-table"><thead><tr><th>Data de envio</th><th>Data desejada para resolução</th><th>Título</th><th>Setor responsável</th><th>Prioridade</th><th>Responsável</th></tr></thead><tbody>${requestRows(receivedRequests.slice(0, 5), false, true, true, true)}</tbody></table></div>
+          <div class="panel-body table-wrap"><table class="requests-table"><thead><tr><th>Data de envio</th><th>Data desejada para resolução</th><th>Título</th><th>Setor responsável</th><th>Responsável</th><th>Prioridade</th></tr></thead><tbody>${requestRows(receivedRequests.slice(0, 5), false, true, true, true)}</tbody></table></div>
         </section>
       </div>`;
   }
@@ -558,7 +558,7 @@
   function mineView() {
     const myRequests = state.requests.filter((item) => item.requesterName === CURRENT_USER.name);
     return `${pageHeader("Acompanhamento", "Minhas solicitações", "Consulte o status das solicitações feitas por você.", `<a class="btn" href="#new">${icon("plus")}Nova solicitação</a>`)}
-      <section class="panel"><div class="panel-header"><h2>Solicitações feitas por mim</h2></div><div class="panel-body table-wrap"><table class="requests-table"><thead><tr><th>Data de envio</th><th>Data desejada para resolução</th><th>Título</th><th>Setor responsável</th><th>Prioridade</th><th>Responsável</th></tr></thead><tbody>${requestRows(myRequests, false, false)}</tbody></table></div></section>`;
+      <section class="panel"><div class="panel-header"><h2>Solicitações feitas por mim</h2></div><div class="panel-body table-wrap"><table class="requests-table"><thead><tr><th>Data de envio</th><th>Data desejada para resolução</th><th>Título</th><th>Setor responsável</th><th>Responsável</th><th>Prioridade</th></tr></thead><tbody>${requestRows(myRequests, false, false)}</tbody></table></div></section>`;
   }
 
   function selectedRequest() {
@@ -604,7 +604,7 @@
     return `${pageHeader("Operação humana", "Atendimento humano", "Fila de solicitações que precisam de análise da equipe.")}
       <section class="panel">
         <div class="panel-header"><div><h2>Fila de atendimento</h2><p class="subtitle">Selecione um item para consultar detalhes e histórico.</p></div><div class="filters"><label><span class="sr-only">Filtrar prioridade</span><select class="input" data-filter="priority"><option value="all">Todas as prioridades</option>${Object.entries(labels.priority).map(([v,l]) => `<option value="${v}" ${state.filters.priority===v?"selected":""}>${l}</option>`).join("")}</select></label><label><span class="sr-only">Filtrar status</span><select class="input" data-filter="status"><option value="all">Todos os status</option><option value="human_review" ${state.filters.status==="human_review"?"selected":""}>Atendimento humano</option><option value="resolved" ${state.filters.status==="resolved"?"selected":""}>Concluída</option></select></label></div></div>
-        <div class="panel-body table-wrap"><table class="requests-table with-actions"><thead><tr><th>Data de envio</th><th>Data desejada para resolução</th><th>Título</th><th>Setor responsável</th><th>Prioridade</th><th>Status</th><th>Responsável</th><th>Ações</th></tr></thead><tbody>${requestRows(filtered, true, true, true)}</tbody></table></div>
+        <div class="panel-body table-wrap"><table class="requests-table with-actions"><thead><tr><th>Data de envio</th><th>Data desejada para resolução</th><th>Título</th><th>Setor responsável</th><th>Status</th><th>Responsável</th><th>Prioridade</th><th>Ações</th></tr></thead><tbody>${requestRows(filtered, true, true, true)}</tbody></table></div>
       </section>`;
   }
 

@@ -250,14 +250,14 @@ table { width: 100%; border-collapse: collapse; }
 .requests-table th:nth-child(2) { width: 12%; }
 .requests-table th:nth-child(3) { width: 27%; }
 .requests-table th:nth-child(4) { width: 18%; }
-.requests-table th:nth-child(5) { width: 14%; }
-.requests-table th:nth-child(6) { width: 18%; }
+.requests-table th:nth-child(5) { width: 18%; }
+.requests-table th:nth-child(6) { width: 14%; }
 .requests-table.with-actions th:nth-child(1) { width: 9%; }
 .requests-table.with-actions th:nth-child(2) { width: 9%; }
 .requests-table.with-actions th:nth-child(3) { width: 18%; }
 .requests-table.with-actions th:nth-child(4) { width: 13%; }
-.requests-table.with-actions th:nth-child(5) { width: 11%; }
-.requests-table.with-actions th:nth-child(6) { width: 15%; }
+.requests-table.with-actions th:nth-child(5) { width: 15%; }
+.requests-table.with-actions th:nth-child(6) { width: 11%; }
 .requests-table.with-actions th:nth-child(7) { width: 11%; }
 .requests-table.with-actions th:nth-child(8) { width: 14%; }
 .requests-table th, .requests-table td { overflow-wrap: anywhere; }
