@@ -8,6 +8,8 @@ from werkzeug.utils import secure_filename
 from .extensions import db
 from .models import Attachment, Request, RequestEvent
 from .services.guidance import find_guidance
+from .services.attachment_context import extract_stored_attachment_context
+from .services.categories import is_valid_category, normalize_category
 
 
 api = Blueprint("api", __name__, url_prefix="/api")
@@ -118,14 +120,22 @@ def create_request():
     if missing:
         return {"error": "Campos obrigatórios ausentes", "fields": missing}, 400
 
+    target_sector = payload["targetSector"].strip()
+    category = normalize_category(target_sector, payload["category"].strip())
+    if not is_valid_category(target_sector, category):
+        return {
+            "error": "Categoria incompatível com o setor responsável",
+            "fields": ["category"],
+        }, 400
+
     desired_date = date.fromisoformat(payload["desiredDate"])
     urgency = urgency_from_desired_date(desired_date)
     priority = calculate_priority({**payload, "urgency": urgency})
     item = Request(
         requester_name=payload["requesterName"].strip(),
         requester_sector=payload["requesterSector"].strip(),
-        target_sector=payload["targetSector"].strip(),
-        category=payload["category"].strip(),
+        target_sector=target_sector,
+        category=category,
         desired_date=desired_date,
         title=payload["title"].strip(),
         description=payload["description"].strip(),
@@ -153,6 +163,19 @@ def get_request(item_id):
 def update_request(item_id):
     item = db.get_or_404(Request, item_id)
     payload = request.get_json(silent=True) or {}
+    target_sector = str(payload.get("targetSector", item.target_sector)).strip()
+    category = normalize_category(
+        target_sector, str(payload.get("category", item.category)).strip()
+    )
+    if not is_valid_category(target_sector, category):
+        return {
+            "error": "Categoria incompatível com o setor responsável",
+            "fields": ["category"],
+        }, 400
+    if "targetSector" in payload:
+        payload["targetSector"] = target_sector
+    if "category" in payload or "targetSector" in payload:
+        payload["category"] = category
     fields = {
         "requesterName": "requester_name",
         "requesterSector": "requester_sector",
@@ -240,7 +263,10 @@ def request_guidance(item_id):
         .limit(20)
         .all()
     ]
-    result = find_guidance(item, resolved_requests)
+    attachment_context = extract_stored_attachment_context(
+        item, current_app.config["UPLOAD_FOLDER"]
+    )
+    result = find_guidance(item, resolved_requests, attachment_context)
     if result["found"]:
         item.status = "guidance_found"
         item.guidance_title = result["title"]

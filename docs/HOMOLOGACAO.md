@@ -27,7 +27,7 @@ O sistema deve possuir a solicitação concluída **“Duplicidade no cadastro d
 | Campo | Valor de teste |
 | --- | --- |
 | Setor responsável | Operações |
-| Categoria | Cadastros |
+| Categoria | Cadastros operacionais |
 | Título | Fornecedor duplicado no cadastro |
 | Descrição | Identificamos dois registros com o mesmo CNPJ na base de fornecedores e precisamos revisar qual cadastro deve ser preservado. |
 | Impacto | Atividade prejudicada |

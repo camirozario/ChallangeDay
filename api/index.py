@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from flask import Flask, request
 
 from backend.app.services.guidance import find_guidance
+from backend.app.services.attachment_context import extract_payload_attachment_context
 
 
 app = Flask(__name__)
@@ -40,6 +41,9 @@ def contextual_guidance():
         similar_requests = payload.get("similarRequests", [])
         if not isinstance(similar_requests, list):
             similar_requests = []
-        return find_guidance(_guidance_item(payload), similar_requests[:20])
+        attachment_context = extract_payload_attachment_context(payload)
+        return find_guidance(
+            _guidance_item(payload), similar_requests[:20], attachment_context
+        )
     except ValueError:
         return {"error": "Data desejada inválida"}, 400

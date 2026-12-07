@@ -72,6 +72,9 @@ class PulseApiTest(unittest.TestCase):
             self.assertIn(b"inline-details-row", javascript.data)
             self.assertIn(b"orderReceivedRequests", javascript.data)
             self.assertIn(b"PRIORITY_ORDER", javascript.data)
+            self.assertIn(b'human_review: "Pendente"', javascript.data)
+            self.assertIn(b"CATEGORIES_BY_SECTOR", javascript.data)
+            self.assertIn(b"Interpretado pela IA", javascript.data)
             self.assertIn(b"request-overdue", javascript.data)
             self.assertIn(b"request-resolved", javascript.data)
             self.assertIn(b"wasReceivedByHumanTeam", javascript.data)
@@ -88,6 +91,7 @@ class PulseApiTest(unittest.TestCase):
             item for item in requests if item["title"] == "Duplicidade no cadastro de fornecedor"
         )
         self.assertEqual(reusable_demo["status"], "resolved")
+        self.assertEqual(reusable_demo["category"], "ops_registration")
         self.assertEqual(
             reusable_demo["guidance"]["source"],
             "Solicitação simulada resolvida #1102",
@@ -104,6 +108,7 @@ class PulseApiTest(unittest.TestCase):
     def test_groq_generates_contextual_guidance(self):
         item = self.create_request(
             "access",
+            targetSector="Operações",
             title="Acesso ao painel financeiro",
             description="Preciso consultar o fechamento mensal sem permissão de edição.",
         )
@@ -139,7 +144,7 @@ class PulseApiTest(unittest.TestCase):
         sent_payload = json.loads(sent_request.data.decode("utf-8"))
         prompt = sent_payload["messages"][1]["content"]
         self.assertIn("Acesso ao painel financeiro", prompt)
-        self.assertIn("Tecnologia", prompt)
+        self.assertIn("Operações", prompt)
         self.assertIn("SOLICITAÇÕES RESOLVIDAS SEMELHANTES", prompt)
         self.assertIn("Solicitação simulada resolvida #1101", prompt)
 
@@ -246,6 +251,24 @@ class PulseApiTest(unittest.TestCase):
         response = self.client.post("/api/requests", json={"requesterName": ""})
         self.assertEqual(response.status_code, 400)
         self.assertIn("fields", response.get_json())
+
+    def test_category_must_belong_to_target_sector(self):
+        response = self.client.post(
+            "/api/requests",
+            json={
+                "requesterName": "Pessoa Teste",
+                "requesterSector": "Operações",
+                "targetSector": "Financeiro",
+                "category": "tech_access",
+                "desiredDate": (date.today() + timedelta(days=3)).isoformat(),
+                "title": "Categoria incompatível",
+                "description": "Teste de validação da categoria por setor.",
+                "impact": "normal",
+                "affectedPeople": "self",
+            },
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.get_json()["fields"], ["category"])
 
 
 if __name__ == "__main__":

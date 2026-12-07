@@ -106,6 +106,20 @@ def ensure_request_columns():
             """
         )
     )
+    db.session.execute(
+        text(
+            """
+            UPDATE requests
+            SET category = CASE
+                WHEN target_sector = 'Operações' AND category = 'access' THEN 'ops_access'
+                WHEN target_sector = 'Operações' AND category = 'registration' THEN 'ops_registration'
+                WHEN target_sector = 'Operações' AND category = 'spreadsheet' THEN 'ops_spreadsheet'
+                WHEN target_sector = 'Tecnologia' AND category = 'access' THEN 'tech_access'
+                ELSE category
+            END
+            """
+        )
+    )
     db.session.commit()
 
 
@@ -114,7 +128,7 @@ def build_received_demo_request():
         requester_name="Rafael Costa",
         requester_sector="Financeiro",
         target_sector="Operações",
-        category="access",
+        category="ops_access",
         title="Acesso ao painel de indicadores",
         description=(
             "A equipe financeira precisa de acesso ao painel de indicadores "
@@ -140,7 +154,7 @@ def build_additional_received_demo_requests():
             requester_name="Beatriz Lima",
             requester_sector="Pessoas",
             target_sector="Operações",
-            category="access",
+            category="ops_access",
             title="Ajuste de permissão no relatório",
             description="Precisamos liberar o relatório operacional para a liderança de Pessoas.",
             impact="blocked",
@@ -159,7 +173,7 @@ def build_additional_received_demo_requests():
             requester_name="Carlos Mendes",
             requester_sector="Financeiro",
             target_sector="Operações",
-            category="registration",
+            category="ops_registration",
             title="Revisão de cadastro de fornecedor",
             description="O cadastro do novo fornecedor precisa ser revisado antes do próximo pagamento.",
             impact="impaired",
@@ -178,7 +192,7 @@ def build_additional_received_demo_requests():
             requester_name="Juliana Rocha",
             requester_sector="Comercial",
             target_sector="Operações",
-            category="spreadsheet",
+            category="ops_spreadsheet",
             title="Correção de integração da planilha",
             description="A planilha comercial deixou de atualizar os dados no painel operacional.",
             impact="impaired",
@@ -197,7 +211,7 @@ def build_additional_received_demo_requests():
             requester_name="Lucas Nunes",
             requester_sector="Comercial",
             target_sector="Operações",
-            category="access",
+            category="ops_access",
             title="Acesso somente leitura ao painel comercial",
             description=(
                 "A liderança comercial precisava consultar indicadores do painel "
@@ -228,7 +242,7 @@ def build_additional_received_demo_requests():
             requester_name="Fernanda Alves",
             requester_sector="Financeiro",
             target_sector="Operações",
-            category="registration",
+            category="ops_registration",
             title="Duplicidade no cadastro de fornecedor",
             description=(
                 "O mesmo fornecedor aparecia duas vezes na base, com razão social "
@@ -259,7 +273,7 @@ def build_additional_received_demo_requests():
             requester_name="Paula Martins",
             requester_sector="Comercial",
             target_sector="Operações",
-            category="spreadsheet",
+            category="ops_spreadsheet",
             title="Planilha comercial não atualiza o painel",
             description=(
                 "A atualização parou depois que os nomes de duas colunas da planilha "
@@ -320,7 +334,7 @@ def seed_database():
             requester_name="Marina Alves",
             requester_sector="Operações",
             target_sector="Tecnologia",
-            category="access",
+            category="tech_access",
             title="Acesso ao sistema interno",
             description="Preciso de acesso ao sistema interno para a equipe.",
             impact="blocked",
@@ -339,7 +353,7 @@ def seed_database():
             requester_name="Ana Lima",
             requester_sector="Pessoas",
             target_sector="Operações",
-            category="registration",
+            category="ops_registration",
             title="Cadastro de pessoa colaboradora",
             description="Cadastro de uma nova pessoa colaboradora.",
             impact="impaired",
@@ -357,7 +371,7 @@ def seed_database():
             requester_name="Eli Souza",
             requester_sector="Financeiro",
             target_sector="Operações",
-            category="spreadsheet",
+            category="ops_spreadsheet",
             title="Atualização de planilha compartilhada",
             description="Atualização de uma planilha compartilhada.",
             impact="normal",

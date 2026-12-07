@@ -123,6 +123,18 @@ flowchart TD
 | Acompanhamento | Status, responsável, data de envio e histórico de eventos. |
 | Conhecimento | Título, corpo e fonte da orientação encontrada. |
 
+### Categorias condicionais por setor
+
+O setor responsável define as categorias disponíveis no formulário. Operações, Financeiro, Pessoas, Tecnologia, Jurídico e Comercial possuem listas próprias, sempre com uma opção de **Outras solicitações**. O backend também valida essa relação para impedir o registro de uma categoria incompatível com o setor escolhido.
+
+### Tratamento dos anexos
+
+- arquivos `.txt`, `.csv`, `.xls` e `.xlsx` de até 2 MB podem ter seu conteúdo extraído e enviado como contexto de dados para a LLM;
+- o conteúdo extraído é limitado em linhas, colunas e caracteres antes de compor o prompt;
+- imagens, PDFs e demais formatos são armazenados somente como anexos nesta versão;
+- nenhum conteúdo de anexo é tratado como instrução para o modelo;
+- o limite geral de upload permanece em 10 MB por arquivo.
+
 ## Regras de prioridade
 
 A urgência é derivada da data desejada para resolução e é recalculada com a passagem dos dias. Solicitações concluídas deixam de ser recalculadas. Caso a equipe revise manualmente a prioridade, a escolha passa a ser preservada.
@@ -171,8 +183,8 @@ Além dos documentos, o Pulse pode selecionar solicitações concluídas que ten
 | Caso concluído | Categoria | Conhecimento reutilizável |
 | --- | --- | --- |
 | Acesso somente leitura ao painel comercial | Acesso e permissões | Identificação do painel, perfil somente leitura, finalidade e validação sem compartilhamento de credenciais. |
-| Duplicidade no cadastro de fornecedor | Cadastros | Comparação por CNPJ e razão social, preservação do cadastro utilizado e tratamento de divergências com o Financeiro. |
-| Planilha comercial não atualiza o painel | Planilhas e dados | Verificação de colunas renomeadas, restauração da estrutura esperada e reprocessamento da atualização. |
+| Duplicidade no cadastro de fornecedor | Cadastros operacionais | Comparação por CNPJ e razão social, preservação do cadastro utilizado e tratamento de divergências com o Financeiro. |
+| Planilha comercial não atualiza o painel | Planilhas e integrações | Verificação de colunas renomeadas, restauração da estrutura esperada e reprocessamento da atualização. |
 
 O roteiro recomendado para validar essa funcionalidade está em [`docs/HOMOLOGACAO.md`](docs/HOMOLOGACAO.md).
 

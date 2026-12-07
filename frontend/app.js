@@ -4,6 +4,52 @@
   const STORAGE_KEY = "pulse-demo-requests-v4";
   const CURRENT_USER = { name: "Marina Alves", sector: "Operações", initials: "MA" };
   const SECTORS = ["Operações", "Financeiro", "Pessoas", "Tecnologia", "Jurídico", "Comercial"];
+  const CATEGORIES_BY_SECTOR = {
+    "Operações": [
+      ["ops_access", "Acessos a painéis e relatórios"],
+      ["ops_registration", "Cadastros operacionais"],
+      ["ops_spreadsheet", "Planilhas e integrações"],
+      ["ops_process", "Processos operacionais"],
+      ["ops_other", "Outras solicitações"],
+    ],
+    "Financeiro": [
+      ["fin_payment", "Pagamentos e contas"],
+      ["fin_reimbursement", "Reembolsos"],
+      ["fin_invoice", "Notas fiscais"],
+      ["fin_cost_center", "Centro de custo"],
+      ["fin_other", "Outras solicitações"],
+    ],
+    "Pessoas": [
+      ["people_vacation", "Férias"],
+      ["people_benefits", "Benefícios"],
+      ["people_payroll", "Folha de pagamento e holerite"],
+      ["people_registration", "Cadastro de pessoa colaboradora"],
+      ["people_other", "Outras solicitações"],
+    ],
+    "Tecnologia": [
+      ["tech_access", "Acessos e permissões"],
+      ["tech_incident", "Incidentes e indisponibilidade"],
+      ["tech_system", "Sistemas e integrações"],
+      ["tech_equipment", "Equipamentos"],
+      ["tech_other", "Outras solicitações"],
+    ],
+    "Jurídico": [
+      ["legal_contract", "Contratos"],
+      ["legal_review", "Análise jurídica"],
+      ["legal_privacy", "Privacidade e proteção de dados"],
+      ["legal_other", "Outras solicitações"],
+    ],
+    "Comercial": [
+      ["sales_crm", "CRM e cadastro comercial"],
+      ["sales_proposal", "Propostas e contratos comerciais"],
+      ["sales_report", "Relatórios e indicadores"],
+      ["sales_other", "Outras solicitações"],
+    ],
+  };
+  const CATEGORY_LABELS = Object.fromEntries(Object.values(CATEGORIES_BY_SECTOR).flat());
+  const LLM_TEXT_EXTENSIONS = new Set(["txt", "csv"]);
+  const LLM_EXCEL_EXTENSIONS = new Set(["xls", "xlsx"]);
+  const MAX_LLM_FILE_SIZE = 2 * 1024 * 1024;
   const routes = new Set(["dashboard", "new", "mine", "queue", "guidance"]);
   const state = {
     route: "dashboard",
@@ -72,16 +118,42 @@
   };
   const formatDesiredDate = (value) => formatDate(/^\d{4}-\d{2}-\d{2}$/.test(value || "") ? `${value}T12:00:00` : value);
 
+  const fileExtension = (name) => String(name || "").split(".").pop().toLowerCase();
+  const isLlmInterpretableFile = (file) => {
+    const extension = fileExtension(file.name);
+    return (LLM_TEXT_EXTENSIONS.has(extension) || LLM_EXCEL_EXTENSIONS.has(extension))
+      && Number(file.size || 0) <= MAX_LLM_FILE_SIZE;
+  };
+  const attachmentPurpose = (file) => {
+    const extension = fileExtension(file.name);
+    if (Number(file.size || 0) > MAX_LLM_FILE_SIZE && (LLM_TEXT_EXTENSIONS.has(extension) || LLM_EXCEL_EXTENSIONS.has(extension))) {
+      return "Somente anexo · acima de 2 MB para leitura pela IA";
+    }
+    return isLlmInterpretableFile(file) ? "Interpretado pela IA" : "Somente anexo";
+  };
+
+  async function encodeFileForGuidance(file) {
+    if (!isLlmInterpretableFile(file)) return null;
+    const extension = fileExtension(file.name);
+    if (LLM_TEXT_EXTENSIONS.has(extension)) {
+      return { name: file.name, mimeType: file.type, content: (await file.text()).slice(0, 50000) };
+    }
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let binary = "";
+    const chunkSize = 0x8000;
+    for (let index = 0; index < bytes.length; index += chunkSize) {
+      binary += String.fromCharCode(...bytes.subarray(index, index + chunkSize));
+    }
+    return { name: file.name, mimeType: file.type, contentBase64: btoa(binary) };
+  }
+
   const labels = {
     priority: { high: "Alta", medium: "Média", low: "Baixa" },
     status: {
       open: "Aberta", processing: "Consultando", guidance_found: "Orientação encontrada",
-      human_review: "Atendimento humano", resolved: "Concluída",
+      human_review: "Pendente", resolved: "Concluída",
     },
-    category: {
-      access: "Acesso e permissões", registration: "Cadastros", spreadsheet: "Planilhas e dados",
-      people: "Pessoas", finance: "Financeiro", other: "Outro",
-    },
+    category: CATEGORY_LABELS,
     impact: { normal: "Atividade continua normalmente", impaired: "Atividade prejudicada", blocked: "Atividade bloqueada" },
     affectedPeople: { self: "Somente eu", team: "Minha equipe", multiple: "Várias equipes" },
     urgency: { wait: "Pode aguardar", week: "Precisa ser resolvido nesta semana", today: "Precisa ser resolvido hoje" },
@@ -163,6 +235,18 @@
     return String(value || "").trim().toLocaleLowerCase("pt-BR");
   }
 
+  function migrateLegacyCategory(item) {
+    const legacyBySector = {
+      "Operações": { access: "ops_access", registration: "ops_registration", spreadsheet: "ops_spreadsheet", other: "ops_other" },
+      "Tecnologia": { access: "tech_access", registration: "tech_other", spreadsheet: "tech_system", other: "tech_other" },
+      "Financeiro": { finance: "fin_payment", other: "fin_other" },
+      "Pessoas": { people: "people_other", other: "people_other" },
+      "Jurídico": { other: "legal_other" },
+      "Comercial": { other: "sales_other" },
+    };
+    return legacyBySector[item.targetSector]?.[item.category] || item.category;
+  }
+
   function isReceivedByCurrentSector(item) {
     const wasCreatedByCurrentUser = item.requesterName === CURRENT_USER.name;
     return !wasCreatedByCurrentUser
@@ -182,7 +266,7 @@
 
   const additionalReceivedDemoRequests = (timestamp = nowIso()) => [
     {
-      id: 1001, demoKey: "permissions-report", title: "Ajuste de permissão no relatório", requesterName: "Beatriz Lima", requesterSector: "Pessoas", targetSector: "Operações", category: "access", desiredDate: dateInputWithOffset(0),
+      id: 1001, demoKey: "permissions-report", title: "Ajuste de permissão no relatório", requesterName: "Beatriz Lima", requesterSector: "Pessoas", targetSector: "Operações", category: "ops_access", desiredDate: dateInputWithOffset(0),
       description: "Precisamos liberar o relatório operacional para a liderança de Pessoas.", impact: "blocked", impactScore: 2,
       affectedPeople: "team", affectedScore: 1, urgency: "today", urgencyScore: 3, priorityScore: 6,
       calculatedPriority: "high", criticalIncident: false, priority: "high", status: "human_review", assignee: "Marina",
@@ -192,7 +276,7 @@
       ], createdAt: timestamp, updatedAt: timestamp,
     },
     {
-      id: 1002, demoKey: "supplier-registration", title: "Revisão de cadastro de fornecedor", requesterName: "Carlos Mendes", requesterSector: "Financeiro", targetSector: "Operações", category: "registration", desiredDate: dateInputWithOffset(5),
+      id: 1002, demoKey: "supplier-registration", title: "Revisão de cadastro de fornecedor", requesterName: "Carlos Mendes", requesterSector: "Financeiro", targetSector: "Operações", category: "ops_registration", desiredDate: dateInputWithOffset(5),
       description: "O cadastro do novo fornecedor precisa ser revisado antes do próximo pagamento.", impact: "impaired", impactScore: 1,
       affectedPeople: "team", affectedScore: 1, urgency: "week", urgencyScore: 1, priorityScore: 3,
       calculatedPriority: "medium", criticalIncident: false, priority: "medium", status: "human_review", assignee: "Marina",
@@ -202,7 +286,7 @@
       ], createdAt: timestamp, updatedAt: timestamp,
     },
     {
-      id: 1003, demoKey: "commercial-spreadsheet", title: "Correção de integração da planilha", requesterName: "Juliana Rocha", requesterSector: "Comercial", targetSector: "Operações", category: "spreadsheet", desiredDate: dateInputWithOffset(7),
+      id: 1003, demoKey: "commercial-spreadsheet", title: "Correção de integração da planilha", requesterName: "Juliana Rocha", requesterSector: "Comercial", targetSector: "Operações", category: "ops_spreadsheet", desiredDate: dateInputWithOffset(7),
       description: "A planilha comercial deixou de atualizar os dados no painel operacional.", impact: "impaired", impactScore: 1,
       affectedPeople: "multiple", affectedScore: 2, urgency: "week", urgencyScore: 1, priorityScore: 4,
       calculatedPriority: "medium", criticalIncident: false, priority: "medium", status: "resolved", assignee: "Marina",
@@ -213,7 +297,7 @@
       ], createdAt: timestamp, updatedAt: timestamp,
     },
     {
-      id: 1101, demoKey: "resolved-readonly-dashboard", title: "Acesso somente leitura ao painel comercial", requesterName: "Lucas Nunes", requesterSector: "Comercial", targetSector: "Operações", category: "access", desiredDate: dateInputWithOffset(-12),
+      id: 1101, demoKey: "resolved-readonly-dashboard", title: "Acesso somente leitura ao painel comercial", requesterName: "Lucas Nunes", requesterSector: "Comercial", targetSector: "Operações", category: "ops_access", desiredDate: dateInputWithOffset(-12),
       description: "A liderança comercial precisava consultar indicadores do painel sem permissão para editar dados.", impact: "impaired", impactScore: 1,
       affectedPeople: "team", affectedScore: 1, urgency: "today", urgencyScore: 3, priorityScore: 5,
       calculatedPriority: "high", criticalIncident: false, priority: "high", status: "resolved", assignee: "Marina",
@@ -229,7 +313,7 @@
       ], createdAt: timestamp, updatedAt: timestamp,
     },
     {
-      id: 1102, demoKey: "resolved-duplicate-supplier", title: "Duplicidade no cadastro de fornecedor", requesterName: "Fernanda Alves", requesterSector: "Financeiro", targetSector: "Operações", category: "registration", desiredDate: dateInputWithOffset(-9),
+      id: 1102, demoKey: "resolved-duplicate-supplier", title: "Duplicidade no cadastro de fornecedor", requesterName: "Fernanda Alves", requesterSector: "Financeiro", targetSector: "Operações", category: "ops_registration", desiredDate: dateInputWithOffset(-9),
       description: "O mesmo fornecedor aparecia duas vezes na base, com razão social semelhante e o mesmo CNPJ.", impact: "impaired", impactScore: 1,
       affectedPeople: "team", affectedScore: 1, urgency: "today", urgencyScore: 3, priorityScore: 5,
       calculatedPriority: "high", criticalIncident: false, priority: "high", status: "resolved", assignee: "Marina",
@@ -245,7 +329,7 @@
       ], createdAt: timestamp, updatedAt: timestamp,
     },
     {
-      id: 1103, demoKey: "resolved-spreadsheet-columns", title: "Planilha comercial não atualiza o painel", requesterName: "Paula Martins", requesterSector: "Comercial", targetSector: "Operações", category: "spreadsheet", desiredDate: dateInputWithOffset(-6),
+      id: 1103, demoKey: "resolved-spreadsheet-columns", title: "Planilha comercial não atualiza o painel", requesterName: "Paula Martins", requesterSector: "Comercial", targetSector: "Operações", category: "ops_spreadsheet", desiredDate: dateInputWithOffset(-6),
       description: "A atualização parou depois que os nomes de duas colunas da planilha foram alterados.", impact: "impaired", impactScore: 1,
       affectedPeople: "multiple", affectedScore: 2, urgency: "today", urgencyScore: 3, priorityScore: 6,
       calculatedPriority: "high", criticalIncident: false, priority: "high", status: "resolved", assignee: "Marina",
@@ -266,7 +350,7 @@
     const today = nowIso();
     return [
       {
-        id: 4, title: "Acesso ao painel de indicadores", requesterName: "Rafael Costa", requesterSector: "Financeiro", targetSector: "Operações", category: "access", desiredDate: dateInputWithOffset(4),
+        id: 4, title: "Acesso ao painel de indicadores", requesterName: "Rafael Costa", requesterSector: "Financeiro", targetSector: "Operações", category: "ops_access", desiredDate: dateInputWithOffset(4),
         description: "A equipe financeira precisa de acesso ao painel de indicadores para o fechamento mensal.",
         impact: "blocked", impactScore: 2, affectedPeople: "team", affectedScore: 1,
         urgency: "week", urgencyScore: 1, priorityScore: 4,
@@ -278,7 +362,7 @@
         ], createdAt: today, updatedAt: today,
       },
       {
-        id: 1, title: "Acesso ao sistema interno", requesterName: "Marina Alves", requesterSector: "Operações", targetSector: "Tecnologia", category: "access", desiredDate: dateInputWithOffset(0),
+        id: 1, title: "Acesso ao sistema interno", requesterName: "Marina Alves", requesterSector: "Operações", targetSector: "Tecnologia", category: "tech_access", desiredDate: dateInputWithOffset(0),
         description: "Preciso de acesso ao sistema interno para a equipe.", impact: "blocked", impactScore: 2,
         affectedPeople: "team", affectedScore: 1, urgency: "today", urgencyScore: 3,
         priorityScore: 6,
@@ -290,7 +374,7 @@
         ], createdAt: today, updatedAt: today,
       },
       {
-        id: 2, title: "Cadastro de pessoa colaboradora", requesterName: "Ana Lima", requesterSector: "Pessoas", targetSector: "Operações", category: "registration", desiredDate: dateInputWithOffset(6),
+        id: 2, title: "Cadastro de pessoa colaboradora", requesterName: "Ana Lima", requesterSector: "Pessoas", targetSector: "Operações", category: "ops_registration", desiredDate: dateInputWithOffset(6),
         description: "Cadastro de uma nova pessoa colaboradora.", impact: "impaired", impactScore: 1,
         affectedPeople: "team", affectedScore: 1, urgency: "week", urgencyScore: 1,
         priorityScore: 3, calculatedPriority: "medium", criticalIncident: false,
@@ -299,7 +383,7 @@
         history: [{ id: 3, event: "Solicitação criada", createdAt: today }], createdAt: today, updatedAt: today,
       },
       {
-        id: 3, title: "Atualização de planilha compartilhada", requesterName: "Eli Souza", requesterSector: "Financeiro", targetSector: "Operações", category: "spreadsheet", desiredDate: dateInputWithOffset(20),
+        id: 3, title: "Atualização de planilha compartilhada", requesterName: "Eli Souza", requesterSector: "Financeiro", targetSector: "Operações", category: "ops_spreadsheet", desiredDate: dateInputWithOffset(20),
         description: "Atualização de uma planilha compartilhada.", impact: "normal", impactScore: 0,
         affectedPeople: "self", affectedScore: 0, urgency: "wait", urgencyScore: 0,
         priorityScore: 0, calculatedPriority: "low", criticalIncident: false,
@@ -320,7 +404,7 @@
             ...item,
             targetSector: item.targetSector || (item.requesterName === CURRENT_USER.name ? "Tecnologia" : "Operações"),
             desiredDate: item.desiredDate || todayInputValue(),
-          }));
+          })).map((item) => ({ ...item, category: migrateLegacyCategory(item) }));
           const demoKeys = new Set(migrated.map((item) => item.demoKey).filter(Boolean));
           const missingDemos = additionalReceivedDemoRequests().filter((item) => !demoKeys.has(item.demoKey));
           const withDemos = [...missingDemos, ...migrated];
@@ -379,7 +463,7 @@
       this.write(items);
       return items[index];
     },
-    async guidance(id) {
+    async guidance(id, files = []) {
       const storedRequests = this.read();
       const item = storedRequests.find((entry) => Number(entry.id) === Number(id));
       if (!item) throw new Error("Solicitação não encontrada");
@@ -398,10 +482,11 @@
       }));
       let generatedGuidance = null;
       try {
+        const interpretableAttachments = (await Promise.all(files.map(encodeFileForGuidance))).filter(Boolean);
         const response = await fetch("/api/guidance", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...item, similarRequests }),
+          body: JSON.stringify({ ...item, similarRequests, interpretableAttachments }),
         });
         if (response.ok) generatedGuidance = await response.json();
       } catch (_) { /* Mantém o fallback local quando o serviço estiver indisponível. */ }
@@ -469,10 +554,10 @@
       if (!state.usingApi) return LocalStore.patch(id, changes, event);
       return this.request(`/requests/${id}`, { method: "PATCH", body: JSON.stringify({ ...changes, historyEvent: event }) });
     },
-    async guidance(id) {
+    async guidance(id, files = []) {
       return state.usingApi
         ? this.request(`/requests/${id}/guidance`, { method: "POST" })
-        : LocalStore.guidance(id);
+        : LocalStore.guidance(id, files);
     },
     async resolve(id) {
       return state.usingApi
@@ -627,7 +712,7 @@
             <div class="field"><label for="requesterName">Nome do solicitante</label><input class="input predefined" id="requesterName" name="requesterName" value="${CURRENT_USER.name}" readonly aria-readonly="true"><span class="field-help">Preenchido pelo perfil da pessoa.</span></div>
             <div class="field"><label for="requesterSector">Área</label><input class="input predefined" id="requesterSector" name="requesterSector" value="${CURRENT_USER.sector}" readonly aria-readonly="true"><span class="field-help">Preenchida pelo perfil da pessoa.</span></div>
             <div class="field"><label for="targetSector">Setor responsável <span class="required">*</span></label><select class="input" id="targetSector" name="targetSector" required><option value="">Selecione o setor de destino</option>${SECTORS.map((sector) => `<option value="${sector}">${sector}</option>`).join("")}</select></div>
-            <div class="field"><label for="category">Categoria <span class="required">*</span></label><select class="input" id="category" name="category" required><option value="">Selecione</option>${Object.entries(labels.category).map(([value,label]) => `<option value="${value}">${label}</option>`).join("")}</select></div>
+            <div class="field"><label for="category">Categoria <span class="required">*</span></label><select class="input" id="category" name="category" required disabled><option value="">Selecione primeiro o setor responsável</option></select><span class="field-help">As categorias são definidas pelo setor de destino.</span></div>
             <div class="field full"><label for="desiredDate">Data desejada para resolução <span class="required">*</span></label><input class="input" id="desiredDate" name="desiredDate" type="date" min="${todayInputValue()}" required></div>
             <div class="field full"><label for="title">Título da solicitação <span class="required">*</span></label><input class="input" id="title" name="title" maxlength="120" placeholder="Resuma a solicitação em uma frase curta" required></div>
             <div class="field"><label for="impact">Impacto na atividade <span class="required">*</span></label><select class="input" id="impact" name="impact" required><option value="">Selecione</option><option value="normal">Atividade continua normalmente</option><option value="impaired">Atividade prejudicada</option><option value="blocked">Atividade bloqueada</option></select></div>
@@ -636,7 +721,7 @@
             <div class="field priority-row-field"><label for="priority">Prioridade calculada</label><select class="input predefined" id="priority" name="priority" disabled aria-describedby="priority-help"><option value="low">Baixa</option><option value="medium">Média</option><option value="high">Alta</option></select><span class="field-help" id="priority-help">Calculada pelo sistema a partir dos critérios.</span></div>
             <div class="field full"><label class="button-row" for="criticalIncident"><input id="criticalIncident" name="criticalIncident" type="checkbox"> Incidente crítico confirmado</label></div>
             <div class="field full"><label for="description">Descrição da solicitação <span class="required">*</span></label><textarea class="input" id="description" name="description" maxlength="500" placeholder="Conte o que você precisa, incluindo contexto e resultado esperado." required></textarea><div class="field-help"><span>Não inclua senhas ou dados sensíveis.</span><span id="description-count">0 / 500</span></div></div>
-            <div class="field full"><span id="attachment-label">Anexos</span><label class="upload-zone" for="attachments" tabindex="0">${icon("upload")}<strong>Adicionar arquivos</strong><span class="subtitle">Até 10 MB por arquivo</span><input id="attachments" name="attachments" type="file" multiple aria-labelledby="attachment-label"></label><div id="file-list" class="file-list"></div></div>
+            <div class="field full"><span id="attachment-label">Anexos</span><label class="upload-zone" for="attachments" tabindex="0">${icon("upload")}<strong>Adicionar arquivos</strong><span class="subtitle">TXT, CSV e Excel de até 2 MB podem ser interpretados pela IA. Imagens e outros formatos ficam somente como anexos. Limite geral: 10 MB.</span><input id="attachments" name="attachments" type="file" multiple aria-labelledby="attachment-label"></label><div id="file-list" class="file-list"></div></div>
           </div>
           <div class="form-actions"><a class="btn ghost" href="#dashboard">Cancelar</a><button class="btn" type="submit">${icon("search")}<span>Avançar</span></button></div>
         </form>
@@ -656,7 +741,7 @@
   function detailsMarkup(item, allowPriorityReview = false) {
     if (!item) return `<div class="empty-state"><div><span class="empty-icon">${icon("inbox")}</span><h2>Nenhuma solicitação</h2><p class="subtitle">As solicitações encaminhadas para a equipe aparecerão aqui.</p></div></div>`;
     const attachments = item.attachments?.length
-      ? item.attachments.map((attachment) => `<div class="file-item"><span>${icon("paperclip")} ${escapeHtml(attachment.name)} <span class="file-size">${Math.ceil((attachment.size || 0) / 1024)} KB</span></span><button class="btn ghost small" type="button" data-action="delete-attachment" data-request-id="${item.id}" data-attachment-id="${attachment.id}" aria-label="Excluir o arquivo ${escapeHtml(attachment.name)}">${icon("close")}Excluir</button></div>`).join("")
+      ? item.attachments.map((attachment) => `<div class="file-item"><span>${icon("paperclip")} ${escapeHtml(attachment.name)} <span class="file-size">${Math.ceil((attachment.size || 0) / 1024)} KB · ${escapeHtml(attachmentPurpose(attachment))}</span></span><button class="btn ghost small" type="button" data-action="delete-attachment" data-request-id="${item.id}" data-attachment-id="${attachment.id}" aria-label="Excluir o arquivo ${escapeHtml(attachment.name)}">${icon("close")}Excluir</button></div>`).join("")
       : `<p class="subtitle">Nenhum anexo nesta solicitação.</p>`;
     const statusAction = item.status === "resolved"
       ? `<button class="btn secondary" data-action="reopen" data-id="${item.id}">${icon("arrow")}Marcar como não concluída</button>`
@@ -692,7 +777,7 @@
     const filtered = queue.filter((item) => (state.filters.priority === "all" || item.priority === state.filters.priority) && (state.filters.status === "all" || item.status === state.filters.status));
     return `${pageHeader("Operação humana", "Atendimento humano", "Fila de solicitações que precisam de análise da equipe.")}
       <section class="panel">
-        <div class="panel-header"><div><h2>Fila de atendimento</h2><p class="subtitle">Selecione um item para consultar detalhes e histórico.</p></div><div class="filters"><label><span class="sr-only">Filtrar prioridade</span><select class="input" data-filter="priority"><option value="all">Todas as prioridades</option>${Object.entries(labels.priority).map(([v,l]) => `<option value="${v}" ${state.filters.priority===v?"selected":""}>${l}</option>`).join("")}</select></label><label><span class="sr-only">Filtrar status</span><select class="input" data-filter="status"><option value="all">Todos os status</option><option value="human_review" ${state.filters.status==="human_review"?"selected":""}>Atendimento humano</option><option value="resolved" ${state.filters.status==="resolved"?"selected":""}>Concluída</option></select></label></div></div>
+        <div class="panel-header"><div><h2>Fila de atendimento</h2><p class="subtitle">Selecione um item para consultar detalhes e histórico.</p></div><div class="filters"><label><span class="sr-only">Filtrar prioridade</span><select class="input" data-filter="priority"><option value="all">Todas as prioridades</option>${Object.entries(labels.priority).map(([v,l]) => `<option value="${v}" ${state.filters.priority===v?"selected":""}>${l}</option>`).join("")}</select></label><label><span class="sr-only">Filtrar status</span><select class="input" data-filter="status"><option value="all">Todos os status</option><option value="human_review" ${state.filters.status==="human_review"?"selected":""}>Pendente</option><option value="resolved" ${state.filters.status==="resolved"?"selected":""}>Concluída</option></select></label></div></div>
         <div class="panel-body table-wrap"><table class="requests-table with-actions"><thead><tr><th>Data de envio</th><th>Data desejada para resolução</th><th>Título</th><th>Setor responsável</th><th>Status</th><th>Responsável</th><th>Prioridade</th><th>Ações</th></tr></thead><tbody>${requestRows(filtered, true, true, true)}</tbody></table></div>
       </section>`;
   }
@@ -780,6 +865,8 @@
       ["dragenter", "dragover"].forEach((name) => upload.addEventListener(name, (event) => { event.preventDefault(); upload.classList.add("drag"); }));
       ["dragleave", "drop"].forEach((name) => upload.addEventListener(name, (event) => { event.preventDefault(); upload.classList.remove("drag"); }));
     }
+    const targetSector = document.getElementById("targetSector");
+    if (targetSector) targetSector.addEventListener("change", updateCategoryOptions);
     document.getElementById("request-form")?.addEventListener("submit", submitRequest);
     document.querySelectorAll("#request-form [required]").forEach((field) => {
       const clearMissingState = () => {
@@ -799,6 +886,22 @@
     document.querySelectorAll("[data-filter]").forEach((select) => select.addEventListener("change", () => {
       state.filters[select.dataset.filter] = select.value; render();
     }));
+  }
+
+  function updateCategoryOptions() {
+    const targetSector = document.getElementById("targetSector");
+    const category = document.getElementById("category");
+    if (!targetSector || !category) return;
+    const options = CATEGORIES_BY_SECTOR[targetSector.value] || [];
+    const previousValue = category.value;
+    category.disabled = options.length === 0;
+    category.innerHTML = options.length
+      ? `<option value="">Selecione</option>${options.map(([value, label]) => `<option value="${value}">${label}</option>`).join("")}`
+      : '<option value="">Selecione primeiro o setor responsável</option>';
+    if (options.some(([value]) => value === previousValue)) category.value = previousValue;
+    category.classList.remove("input-missing");
+    category.removeAttribute("aria-invalid");
+    category.closest(".field")?.classList.remove("field-missing");
   }
 
   function readPriorityValues() {
@@ -822,7 +925,7 @@
   function renderFiles() {
     const list = document.getElementById("file-list");
     if (!list) return;
-    list.innerHTML = state.pendingFiles.map((file, index) => `<div class="file-item"><span>${icon("paperclip")} ${escapeHtml(file.name)} <span class="file-size">${Math.ceil(file.size / 1024)} KB</span></span><button class="btn ghost small" type="button" data-action="remove-pending-file" data-index="${index}" aria-label="Remover o arquivo ${escapeHtml(file.name)}">${icon("close")}Remover</button></div>`).join("");
+    list.innerHTML = state.pendingFiles.map((file, index) => `<div class="file-item"><span>${icon("paperclip")} ${escapeHtml(file.name)} <span class="file-size">${Math.ceil(file.size / 1024)} KB · ${escapeHtml(attachmentPurpose(file))}</span></span><button class="btn ghost small" type="button" data-action="remove-pending-file" data-index="${index}" aria-label="Remover o arquivo ${escapeHtml(file.name)}">${icon("close")}Remover</button></div>`).join("");
   }
 
   function highlightMissingRequiredFields(form) {
@@ -878,7 +981,7 @@
     submit.innerHTML = `<span class="spinner"></span><span>Consultando…</span>`;
     try {
       const created = await Api.create(payload, files);
-      const guided = await Api.guidance(created.id);
+      const guided = await Api.guidance(created.id, files);
       state.requests = await Api.list();
       state.selectedId = guided.id;
       if (guided.status === "guidance_found") {
