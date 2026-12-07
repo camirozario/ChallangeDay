@@ -1,0 +1,20 @@
+PULSE DOCUMENTO FICTÍCIO — POLÍTICA DE FÉRIAS
+Código: RH-001 | Versão: 1.0
+
+1. OBJETIVO
+Este documento apresenta regras fictícias para orientar funcionários sobre solicitações de férias.
+
+2. SOLICITAÇÃO
+O funcionário deve solicitar férias ao RH com pelo menos 30 dias de antecedência. A solicitação deve informar a data pretendida de início e a quantidade de dias. O pedido depende da aprovação do gestor e da confirmação do RH.
+
+3. ACOMPANHAMENTO
+O funcionário pode consultar o status da própria solicitação no portal interno ou diretamente com o RH. Os status possíveis são: Recebida, Em análise, Aprovada e Recusada.
+
+4. ALTERAÇÕES E CANCELAMENTOS
+Pedidos de alteração ou cancelamento devem ser enviados ao RH. A alteração só é válida após confirmação formal.
+
+5. LIMITAÇÕES
+Este documento não informa o saldo individual de férias de nenhum funcionário. Para consultar saldo, datas já aprovadas ou dados pessoais, o funcionário deve utilizar o canal autenticado do RH.
+
+6. CONTATO
+Canal fictício: rh@pulse.example. Prazo de resposta estimado: até 2 dias úteis.

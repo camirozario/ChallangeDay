@@ -1,0 +1,20 @@
+PULSE DOCUMENTO FICTÍCIO — ORIENTAÇÕES SOBRE FOLHA DE PAGAMENTO
+Código: RH-003 | Versão: 1.0
+
+1. OBJETIVO
+Este documento apresenta orientações gerais sobre pagamento.
+
+2. DATA DE PAGAMENTO
+Para fins deste exercício, a previsão geral de pagamento é o quinto dia útil do mês seguinte ao período trabalhado. Esta é uma regra fictícia de demonstração e não representa uma promessa de pagamento para um funcionário específico.
+
+3. HOLERITE
+O holerite individual deve ser consultado no portal autenticado do funcionário. O chatbot pode explicar como acessar o holerite, mas não pode revelar salário, descontos, dados bancários ou remuneração de outra pessoa.
+
+4. DIVERGÊNCIAS
+Em caso de divergência no valor recebido, o funcionário deve abrir uma solicitação privada ao RH, informando o mês de referência. Não enviar dados bancários ou documentos pessoais em canais públicos.
+
+5. AUMENTOS E REAJUSTES
+Este documento não confirma aumentos salariais, bônus ou reajustes futuros. O chatbot não deve afirmar que haverá aumento sem comunicado oficial publicado e válido.
+
+6. CONTATO
+Canal fictício: rh@pulse.example.

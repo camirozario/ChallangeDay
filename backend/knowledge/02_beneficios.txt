@@ -1,0 +1,20 @@
+PULSE DOCUMENTO FICTÍCIO — GUIA DE BENEFÍCIOS
+Código: RH-002 | Versão: 1.0
+
+1. OBJETIVO
+Este guia resume benefícios fictícios oferecidos pela Nexa Solutions.
+
+2. VALE-REFEIÇÃO
+O benefício é disponibilizado mensalmente em cartão individual. O valor e a data de crédito podem variar conforme a política vigente e o contrato aplicável. Dúvidas sobre saldo ou créditos individuais devem ser tratadas no aplicativo da operadora ou com o RH.
+
+3. PLANO DE SAÚDE
+A empresa oferece acesso a um plano de saúde empresarial aos funcionários elegíveis. A rede credenciada, cobertura, inclusão de dependentes e regras de coparticipação devem ser confirmadas nos materiais oficiais da operadora.
+
+4. VALE-TRANSPORTE
+O funcionário pode solicitar vale-transporte ao RH, informando o trajeto necessário. Alterações de endereço ou trajeto devem ser comunicadas para atualização do cadastro.
+
+5. ELEGIBILIDADE
+A elegibilidade e os valores individuais dependem do vínculo e dos registros internos. O chatbot pode explicar regras gerais, mas não deve presumir que uma pessoa específica é elegível sem consultar um registro autorizado.
+
+6. CONTATO
+Canal fictício: rh@pulse.example.

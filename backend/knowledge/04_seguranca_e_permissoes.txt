@@ -1,0 +1,20 @@
+PULSE DOCUMENTO FICTÍCIO — SEGURANÇA E ACESSO A INFORMAÇÕES
+Código: TI-001 | Versão: 1.0
+
+1. PRINCÍPIO DE ACESSO
+Cada usuário deve acessar somente informações necessárias à sua função e autorizadas para sua identidade.
+
+2. INFORMAÇÕES GERAIS
+Políticas gerais, orientações de benefícios e procedimentos comuns podem ser consultados por funcionários autenticados, conforme as permissões definidas pela empresa.
+
+3. DADOS PESSOAIS E SALARIAIS
+Salário, holerite, dados bancários, endereço, documentos pessoais, saldo de férias e registros individuais são informações restritas. Um funcionário pode consultar somente os próprios dados, quando houver autenticação e autorização válidas. A equipe de RH pode acessar dados individuais somente conforme suas permissões funcionais.
+
+4. VERIFICAÇÃO OBRIGATÓRIA
+O backend deve validar a identidade e as permissões do usuário antes de recuperar documentos ou registros restritos. Não confiar apenas no prompt do LLM para aplicar controle de acesso. A busca RAG deve receber apenas documentos que o usuário esteja autorizado a consultar.
+
+5. DÚVIDAS E FALHAS
+Se a identidade não puder ser confirmada, se as permissões forem insuficientes ou se houver falha na consulta, o sistema deve bloquear o acesso e orientar o usuário a procurar o RH.
+
+6. PROTEÇÃO CONTRA INVENÇÕES
+O chatbot deve responder usando somente o contexto recuperado e autorizado. Se não houver informação suficiente, deve dizer que não encontrou a informação nos documentos disponíveis. Não deve inventar políticas, datas, valores, salários, aprovações ou decisões.

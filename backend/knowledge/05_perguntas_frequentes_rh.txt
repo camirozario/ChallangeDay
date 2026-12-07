@@ -1,0 +1,23 @@
+PULSE DOCUMENTO FICTÍCIO — PERGUNTAS FREQUENTES DO RH
+Código: RH-004 | Versão: 1.0
+
+P: Com quanto tempo de antecedência devo solicitar férias?
+R: Neste exercício, a política fictícia solicita pelo menos 30 dias de antecedência. A aprovação depende do gestor e da confirmação do RH.
+
+P: Como consulto meu saldo de férias?
+R: O saldo é individual. Consulte o portal autenticado ou fale diretamente com o RH. Este FAQ não contém saldos pessoais.
+
+P: Quando receberei meu vale-refeição?
+R: O benefício é disponibilizado mensalmente. A data e o valor individuais devem ser confirmados nos canais oficiais da operadora ou com o RH.
+
+P: Onde encontro meu holerite?
+R: No portal autenticado do funcionário. Se não conseguir acessar, abra uma solicitação privada ao RH.
+
+P: A empresa terá aumento salarial em janeiro?
+R: Os documentos fictícios disponíveis não confirmam aumento salarial futuro. Consulte comunicados oficiais ou o RH.
+
+P: Posso consultar o salário de outro funcionário?
+R: Não. Dados salariais são restritos. O sistema não deve fornecer informações de remuneração de terceiros.
+
+P: O chatbot não encontrou minha resposta. O que faço?
+R: Entre em contato com o RH pelo canal fictício rh@pulse.example. Não compartilhe dados sensíveis em canais públicos.
