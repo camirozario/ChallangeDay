@@ -95,6 +95,16 @@ class PulseApiTest(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.get_json()["priority"], "high")
 
+    def test_human_team_can_resolve_request(self):
+        item = self.create_request("other")
+        human_review = self.client.post(f"/api/requests/{item['id']}/guidance")
+        self.assertEqual(human_review.get_json()["status"], "human_review")
+        resolved = self.client.post(f"/api/requests/{item['id']}/resolve")
+        payload = resolved.get_json()
+        self.assertEqual(resolved.status_code, 200)
+        self.assertEqual(payload["status"], "resolved")
+        self.assertEqual(payload["history"][-1]["event"], "Demanda resolvida e encerrada")
+
     def test_attachment_upload(self):
         item = self.create_request()
         response = self.client.post(

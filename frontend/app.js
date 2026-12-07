@@ -65,6 +65,9 @@
       access: "Acesso e permissões", registration: "Cadastros", spreadsheet: "Planilhas e dados",
       people: "Pessoas", finance: "Financeiro", other: "Outro",
     },
+    impact: { normal: "Atividade continua normalmente", impaired: "Atividade prejudicada", blocked: "Atividade bloqueada" },
+    affectedPeople: { self: "Somente eu", team: "Minha equipe", multiple: "Várias equipes" },
+    urgency: { wait: "Pode aguardar", week: "Precisa ser resolvido nesta semana", today: "Precisa ser resolvido hoje" },
   };
 
   const PRIORITY_RULES = {
@@ -304,15 +307,16 @@
     return `<header class="page-header"><div><p class="eyebrow">${eyebrow}</p><h1>${title}</h1><p class="subtitle">${subtitle}</p></div>${action}</header>`;
   }
 
-  function requestRows(items) {
-    if (!items.length) return `<tr><td colspan="5">Nenhuma solicitação encontrada.</td></tr>`;
+  function requestRows(items, showDetailsAction = false) {
+    if (!items.length) return `<tr><td colspan="${showDetailsAction ? 6 : 5}">Nenhuma solicitação encontrada.</td></tr>`;
     return items.map((item) => `
       <tr>
         <td>${formatDate(item.createdAt)}</td>
-        <td><button class="table-link" data-action="select-request" data-id="${item.id}">${escapeHtml(labels.category[item.category] || item.description)}</button></td>
+        <td>${showDetailsAction ? escapeHtml(labels.category[item.category] || item.description) : `<button class="table-link" data-action="select-request" data-id="${item.id}">${escapeHtml(labels.category[item.category] || item.description)}</button>`}</td>
         <td>${badge("priority", item.priority)}</td>
         <td>${badge("status", item.status)}</td>
         <td>${escapeHtml(item.assignee || "—")}</td>
+        ${showDetailsAction ? `<td><button class="btn secondary small" data-action="select-request" data-id="${item.id}">${icon("search")}Ver detalhes</button></td>` : ""}
       </tr>`).join("");
   }
 
@@ -371,8 +375,11 @@
 
   function detailsMarkup(item, allowPriorityReview = false) {
     if (!item) return `<div class="empty-state"><div><span class="empty-icon">${icon("inbox")}</span><h2>Nenhuma solicitação</h2><p class="subtitle">As solicitações encaminhadas para a equipe aparecerão aqui.</p></div></div>`;
+    const attachments = item.attachments?.length
+      ? item.attachments.map((attachment) => `<div class="file-item"><span>${icon("paperclip")} ${escapeHtml(attachment.name)}</span><span>${Math.ceil((attachment.size || 0) / 1024)} KB</span></div>`).join("")
+      : `<p class="subtitle">Nenhum anexo nesta solicitação.</p>`;
     return `<div class="grid details-grid">
-      <article class="panel detail-card"><h3>Detalhes da solicitação</h3><dl class="detail-list"><dt>Solicitante</dt><dd>${escapeHtml(item.requesterName)}</dd><dt>Área</dt><dd>${escapeHtml(item.requesterSector)}</dd><dt>Categoria</dt><dd>${escapeHtml(labels.category[item.category] || item.category)}</dd><dt>Descrição</dt><dd>${escapeHtml(item.description)}</dd><dt>Pontuação</dt><dd>${item.priorityScore ?? "—"}</dd><dt>Prioridade calculada</dt><dd>${badge("priority", item.calculatedPriority || item.priority)}</dd><dt>Prioridade atual</dt><dd>${badge("priority", item.priority)}</dd><dt>Status</dt><dd>${badge("status", item.status)}</dd></dl>${allowPriorityReview ? `<div class="field"><label for="priority-review-${item.id}">Revisar prioridade</label><select class="input" id="priority-review-${item.id}" data-priority-review><option value="low" ${item.priority === "low" ? "selected" : ""}>Baixa</option><option value="medium" ${item.priority === "medium" ? "selected" : ""}>Média</option><option value="high" ${item.priority === "high" ? "selected" : ""}>Alta</option></select><button class="btn secondary" data-action="review-priority" data-id="${item.id}">Salvar prioridade revisada</button></div>` : ""}</article>
+      <article class="panel detail-card"><h3>Detalhes da solicitação</h3><dl class="detail-list"><dt>Solicitante</dt><dd>${escapeHtml(item.requesterName)}</dd><dt>Área</dt><dd>${escapeHtml(item.requesterSector)}</dd><dt>Categoria</dt><dd>${escapeHtml(labels.category[item.category] || item.category)}</dd><dt>Descrição</dt><dd>${escapeHtml(item.description)}</dd><dt>Impacto</dt><dd>${escapeHtml(labels.impact[item.impact] || "—")} (${item.impactScore ?? 0} pontos)</dd><dt>Pessoas afetadas</dt><dd>${escapeHtml(labels.affectedPeople[item.affectedPeople] || "—")} (${item.affectedScore ?? 0} pontos)</dd><dt>Urgência</dt><dd>${escapeHtml(labels.urgency[item.urgency] || "—")} (${item.urgencyScore ?? 0} pontos)</dd>${item.urgencyJustification ? `<dt>Justificativa</dt><dd>${escapeHtml(item.urgencyJustification)}</dd>` : ""}<dt>Incidente crítico</dt><dd>${item.criticalIncident ? "Sim" : "Não"}</dd><dt>Pontuação total</dt><dd>${item.priorityScore ?? "—"}</dd><dt>Prioridade calculada</dt><dd>${badge("priority", item.calculatedPriority || item.priority)}</dd><dt>Prioridade atual</dt><dd>${badge("priority", item.priority)}</dd><dt>Status</dt><dd>${badge("status", item.status)}</dd></dl><h3>Anexos</h3><div class="file-list">${attachments}</div>${allowPriorityReview ? `<div class="field"><label for="priority-review-${item.id}">Revisar prioridade</label><select class="input" id="priority-review-${item.id}" data-priority-review><option value="low" ${item.priority === "low" ? "selected" : ""}>Baixa</option><option value="medium" ${item.priority === "medium" ? "selected" : ""}>Média</option><option value="high" ${item.priority === "high" ? "selected" : ""}>Alta</option></select><div class="button-row"><button class="btn secondary" data-action="review-priority" data-id="${item.id}">Salvar prioridade revisada</button><button class="btn" data-action="resolve" data-id="${item.id}">${icon("check")}Marcar como resolvida</button></div></div>` : ""}</article>
       <article class="panel detail-card"><h3>Histórico</h3><ol class="timeline">${(item.history || []).map((entry) => `<li>${escapeHtml(entry.event)}<time datetime="${escapeHtml(entry.createdAt)}">${formatDate(entry.createdAt, true)}</time></li>`).join("")}</ol></article>
     </div>`;
   }
@@ -380,12 +387,12 @@
   function queueView() {
     const queue = state.requests.filter((item) => item.status === "human_review");
     const filtered = queue.filter((item) => (state.filters.priority === "all" || item.priority === state.filters.priority) && (state.filters.status === "all" || item.status === state.filters.status));
-    const selected = filtered.find((item) => Number(item.id) === Number(state.selectedId)) || filtered[0];
+    const selected = filtered.find((item) => Number(item.id) === Number(state.selectedId));
     return `${pageHeader("Operação humana", "Atendimento humano", "Fila de solicitações que precisam de análise da equipe.")}
       <section class="panel">
         <div class="panel-header"><div><h2>Fila de atendimento</h2><p class="subtitle">Selecione um item para consultar detalhes e histórico.</p></div><div class="filters"><label><span class="sr-only">Filtrar prioridade</span><select class="input" data-filter="priority"><option value="all">Todas as prioridades</option>${Object.entries(labels.priority).map(([v,l]) => `<option value="${v}" ${state.filters.priority===v?"selected":""}>${l}</option>`).join("")}</select></label><label><span class="sr-only">Filtrar status</span><select class="input" data-filter="status"><option value="all">Todos os status</option><option value="human_review" ${state.filters.status==="human_review"?"selected":""}>Atendimento humano</option></select></label></div></div>
-        <div class="panel-body table-wrap"><table><thead><tr><th>Data</th><th>Solicitação</th><th>Prioridade</th><th>Status</th><th>Responsável</th></tr></thead><tbody>${requestRows(filtered)}</tbody></table></div>
-      </section>${detailsMarkup(selected, true)}`;
+        <div class="panel-body table-wrap"><table><thead><tr><th>Data</th><th>Solicitação</th><th>Prioridade</th><th>Status</th><th>Responsável</th><th>Ações</th></tr></thead><tbody>${requestRows(filtered, true)}</tbody></table></div>
+      </section>${selected ? detailsMarkup(selected, true) : filtered.length ? `<section class="panel empty-state"><div><span class="empty-icon">${icon("search")}</span><h2>Selecione uma solicitação</h2><p class="subtitle">Use o botão “Ver detalhes” para consultar todas as informações e ações disponíveis.</p></div></section>` : ""}`;
   }
 
   function guidanceView() {
