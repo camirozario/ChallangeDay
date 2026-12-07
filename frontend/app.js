@@ -12,6 +12,7 @@
     loading: true,
     error: "",
     mobileOpen: false,
+    sidebarCollapsed: true,
     humanConfirmation: null,
     usingApi: false,
     pendingFiles: [],
@@ -376,9 +377,10 @@
 
   function shell(content) {
     return `
-      <div class="app-shell">
+      <div class="app-shell ${state.sidebarCollapsed ? "sidebar-collapsed" : ""}">
         ${state.mobileOpen ? '<button class="sidebar-overlay" data-action="close-menu" aria-label="Fechar menu"></button>' : ""}
         <aside class="sidebar ${state.mobileOpen ? "open" : ""}" aria-label="Navegação principal">
+          <button class="btn ghost icon-only sidebar-toggle" type="button" data-action="toggle-sidebar" aria-label="${state.sidebarCollapsed ? "Expandir menu" : "Recolher menu"}" aria-expanded="${!state.sidebarCollapsed}" title="${state.sidebarCollapsed ? "Expandir menu" : "Recolher menu"}">${icon("arrow")}</button>
           <a class="brand" href="#dashboard" aria-label="Pulse — página inicial">
             <span class="brand-mark">${icon("pulse")}</span>
             <span class="brand-copy"><strong>Pulse</strong><small>Talent Flow · Zappts</small></span>
@@ -386,7 +388,7 @@
           <nav class="nav">
             <span class="nav-label">Operação</span>
             ${navItems.map(([route, iconName, label]) => `
-              <a class="nav-link ${state.route === route ? "active" : ""}" href="#${route}" ${state.route === route ? 'aria-current="page"' : ""}>
+              <a class="nav-link ${state.route === route ? "active" : ""}" href="#${route}" title="${label}" ${state.route === route ? 'aria-current="page"' : ""}>
                 ${icon(iconName)}<span class="nav-text">${label}</span>
               </a>`).join("")}
           </nav>
@@ -709,6 +711,7 @@
     const action = target.dataset.action;
     if (action === "open-menu") { state.mobileOpen = true; render(); }
     if (action === "close-menu") { state.mobileOpen = false; render(); }
+    if (action === "toggle-sidebar") { state.sidebarCollapsed = !state.sidebarCollapsed; render(); }
     if (action === "retry") loadRequests();
     if (action === "confirm-human-request") {
       state.humanConfirmation = null;
