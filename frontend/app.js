@@ -112,7 +112,10 @@
   }
 
   function isReceivedByCurrentSector(item) {
-    return item.targetSector === CURRENT_USER.sector && wasReceivedByHumanTeam(item);
+    const wasCreatedByCurrentUser = item.requesterName === CURRENT_USER.name;
+    return !wasCreatedByCurrentUser
+      && item.targetSector === CURRENT_USER.sector
+      && wasReceivedByHumanTeam(item);
   }
 
   function orderReceivedRequests(items) {
@@ -394,7 +397,10 @@
   }
 
   function dashboardView() {
-    const sectorRequests = state.requests.filter((item) => item.targetSector === CURRENT_USER.sector);
+    const sectorRequests = state.requests.filter((item) => (
+      item.targetSector === CURRENT_USER.sector
+      && item.requesterName !== CURRENT_USER.name
+    ));
     const receivedRequests = orderReceivedRequests(sectorRequests.filter(wasReceivedByHumanTeam));
     const counts = {
       received: receivedRequests.length,
