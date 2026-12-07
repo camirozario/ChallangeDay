@@ -92,6 +92,7 @@
     affectedPeople: { self: 0, team: 1, multiple: 2 },
     urgency: { wait: 0, week: 1, today: 3 },
   };
+  const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 };
 
   function scoreCriterion(criterion, value) {
     return PRIORITY_RULES[criterion][value] ?? 0;
@@ -164,6 +165,8 @@
     return [...items].sort((first, second) => {
       const statusOrder = Number(first.status === "resolved") - Number(second.status === "resolved");
       if (statusOrder !== 0) return statusOrder;
+      const priorityOrder = (PRIORITY_ORDER[first.priority] ?? 3) - (PRIORITY_ORDER[second.priority] ?? 3);
+      if (priorityOrder !== 0) return priorityOrder;
       return new Date(second.createdAt) - new Date(first.createdAt);
     });
   }

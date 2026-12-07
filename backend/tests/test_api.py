@@ -65,6 +65,7 @@ class PulseApiTest(unittest.TestCase):
             self.assertIn(b"Ocultar", javascript.data)
             self.assertIn(b"inline-details-row", javascript.data)
             self.assertIn(b"orderReceivedRequests", javascript.data)
+            self.assertIn(b"PRIORITY_ORDER", javascript.data)
             self.assertIn(b"wasReceivedByHumanTeam", javascript.data)
             self.assertNotIn(b"window.alert", javascript.data)
         requests = self.client.get("/api/requests").get_json()
