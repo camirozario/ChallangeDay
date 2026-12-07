@@ -76,10 +76,6 @@ def create_request():
         "urgency",
     )
     missing = [field for field in required if not str(payload.get(field, "")).strip()]
-    if payload.get("urgency") == "today" and not str(
-        payload.get("urgencyJustification", "")
-    ).strip():
-        missing.append("urgencyJustification")
     if missing:
         return {"error": "Campos obrigatórios ausentes", "fields": missing}, 400
 
@@ -94,7 +90,6 @@ def create_request():
         impact=payload["impact"],
         affected_people=payload["affectedPeople"],
         urgency=payload["urgency"],
-        urgency_justification=payload.get("urgencyJustification") or None,
         priority=priority["calculated_priority"],
         **priority,
     )

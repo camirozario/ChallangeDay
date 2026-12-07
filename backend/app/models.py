@@ -23,7 +23,6 @@ class Request(db.Model):
     affected_score = db.Column(db.Integer, nullable=False, default=0)
     urgency = db.Column(db.String(20), nullable=True)
     urgency_score = db.Column(db.Integer, nullable=False, default=0)
-    urgency_justification = db.Column(db.Text, nullable=True)
     priority_score = db.Column(db.Integer, nullable=False, default=0)
     calculated_priority = db.Column(db.String(20), nullable=False, default="low")
     critical_incident = db.Column(db.Boolean, nullable=False, default=False)
@@ -63,7 +62,6 @@ class Request(db.Model):
             "affectedScore": self.affected_score,
             "urgency": self.urgency,
             "urgencyScore": self.urgency_score,
-            "urgencyJustification": self.urgency_justification,
             "priorityScore": self.priority_score,
             "calculatedPriority": self.calculated_priority,
             "criticalIncident": self.critical_incident,
