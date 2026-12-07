@@ -340,14 +340,15 @@ textarea.input { min-height: 132px; resize: vertical; line-height: 1.55; }
 .filters label { min-width: 0; max-width: 100%; }
 .filters .input { width: auto; min-width: min(160px, 100%); max-width: 100%; min-height: 38px; padding-block: 8px; font-size: 12px; }
 .details-grid { grid-template-columns: minmax(0, 1fr); align-items: start; margin-top: 18px; }
-.detail-card { padding: 20px; }
-.detail-list { display: grid; gap: 18px; margin: 0; font-size: 13px; }
-.detail-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 20px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
-.detail-item { min-width: 0; display: grid; gap: 5px; align-content: start; }
-.detail-item-full { padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.detail-card { padding: 16px; }
+.detail-list { display: grid; gap: 12px; margin: 0; font-size: 13px; }
+.detail-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.detail-item { min-width: 0; display: grid; gap: 3px; align-content: start; }
+.detail-item-title { grid-column: 1 / -1; }
+.detail-item-full { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .detail-label { color: var(--muted); }
 .detail-value { min-width: 0; overflow-wrap: anywhere; }
-.priority-review-field { margin-top: 20px; }
+.priority-review-field { margin-top: 14px; }
 .priority-review-row { display: grid; grid-template-columns: minmax(180px, 1fr) auto; gap: 10px; align-items: center; }
 .priority-review-row .btn { white-space: nowrap; }
 .status-action-row { margin-top: 10px; }
