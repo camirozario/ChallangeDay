@@ -476,7 +476,9 @@
 
   function requestRows(items, showDetailsAction = false, linkToHumanQueue = true, showTargetSector = false) {
     if (!items.length) return `<tr><td class="empty-table-cell" colspan="${showDetailsAction ? 8 : 6}">Nenhuma solicitação encontrada.</td></tr>`;
-    return items.map((item) => `
+    return items.map((item) => {
+      const isExpanded = Number(state.selectedId) === Number(item.id);
+      return `
       <tr>
         <td data-label="Data de envio">${formatDate(item.createdAt)}</td>
         <td data-label="Data desejada para resolução">${formatDesiredDate(item.desiredDate)}</td>
@@ -485,8 +487,10 @@
         <td data-label="Prioridade">${badge("priority", item.priority)}</td>
         ${showDetailsAction ? `<td data-label="Status">${badge("status", item.status)}</td>` : ""}
         <td data-label="Responsável">${escapeHtml(item.assignee || "—")}</td>
-        ${showDetailsAction ? `<td data-label="Ações"><button class="btn secondary small" data-action="toggle-request-details" data-id="${item.id}" aria-expanded="${Number(state.selectedId) === Number(item.id)}">${icon(Number(state.selectedId) === Number(item.id) ? "close" : "search")}${Number(state.selectedId) === Number(item.id) ? "Ocultar detalhes" : "Ver detalhes"}</button></td>` : ""}
-      </tr>`).join("");
+        ${showDetailsAction ? `<td data-label="Ações"><button class="btn secondary small" data-action="toggle-request-details" data-id="${item.id}" aria-expanded="${isExpanded}">${icon(isExpanded ? "close" : "search")}${isExpanded ? "Ocultar" : "Detalhes"}</button></td>` : ""}
+      </tr>
+      ${showDetailsAction && isExpanded ? `<tr class="inline-details-row"><td class="inline-details-cell" colspan="8">${detailsMarkup(item, true)}</td></tr>` : ""}`;
+    }).join("");
   }
 
   function dashboardView() {
@@ -566,12 +570,11 @@
   function queueView() {
     const queue = orderReceivedRequests(state.requests.filter(isReceivedByCurrentSector));
     const filtered = queue.filter((item) => (state.filters.priority === "all" || item.priority === state.filters.priority) && (state.filters.status === "all" || item.status === state.filters.status));
-    const selected = filtered.find((item) => Number(item.id) === Number(state.selectedId));
     return `${pageHeader("Operação humana", "Atendimento humano", "Fila de solicitações que precisam de análise da equipe.")}
       <section class="panel">
         <div class="panel-header"><div><h2>Fila de atendimento</h2><p class="subtitle">Selecione um item para consultar detalhes e histórico.</p></div><div class="filters"><label><span class="sr-only">Filtrar prioridade</span><select class="input" data-filter="priority"><option value="all">Todas as prioridades</option>${Object.entries(labels.priority).map(([v,l]) => `<option value="${v}" ${state.filters.priority===v?"selected":""}>${l}</option>`).join("")}</select></label><label><span class="sr-only">Filtrar status</span><select class="input" data-filter="status"><option value="all">Todos os status</option><option value="human_review" ${state.filters.status==="human_review"?"selected":""}>Atendimento humano</option><option value="resolved" ${state.filters.status==="resolved"?"selected":""}>Concluída</option></select></label></div></div>
         <div class="panel-body table-wrap"><table class="requests-table with-actions"><thead><tr><th>Data de envio</th><th>Data desejada para resolução</th><th>Título</th><th>Setor responsável</th><th>Prioridade</th><th>Status</th><th>Responsável</th><th>Ações</th></tr></thead><tbody>${requestRows(filtered, true, true, true)}</tbody></table></div>
-      </section>${selected ? detailsMarkup(selected, true) : ""}`;
+      </section>`;
   }
 
   function guidanceView() {

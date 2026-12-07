@@ -271,6 +271,9 @@ th { color: var(--muted); font-size: 11px; letter-spacing: .04em; text-transform
 tbody tr { cursor: pointer; }
 tbody tr:hover, tbody tr:focus-within { background: rgba(255,255,255,.035); }
 tbody tr:last-child td { border-bottom: 0; }
+.inline-details-row:hover, .inline-details-row:focus-within { background: transparent; }
+.inline-details-cell { padding: 0 0 20px; border-bottom: 1px solid var(--line); }
+.inline-details-cell .details-grid { margin-top: 16px; }
 .table-link { padding: 0; border: 0; background: transparent; color: #fff; text-align: left; cursor: pointer; font-size: 12px; font-weight: 700; }
 .badge { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.07); color: var(--muted); font-size: 11px; font-weight: 600; white-space: nowrap; }
 .badge.high, .badge.error { background: rgba(255,156,171,.14); color: var(--danger); }
@@ -372,6 +375,8 @@ textarea.input { min-height: 132px; resize: vertical; line-height: 1.55; }
   .requests-table td::before { content: attr(data-label); color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
   .requests-table .empty-table-cell { display: block; padding: 18px 0; }
   .requests-table .empty-table-cell::before { content: none; }
+  .requests-table .inline-details-cell { display: block; padding: 0 0 18px; }
+  .requests-table .inline-details-cell::before { content: none; }
   .requests-table .btn { width: fit-content; }
 }
 @media (max-width: 760px) {
