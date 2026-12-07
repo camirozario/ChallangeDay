@@ -300,6 +300,13 @@ textarea.input { min-height: 132px; resize: vertical; line-height: 1.55; }
 .input::placeholder { color: #979bb2; }
 .input.predefined { color: var(--text); border-color: rgba(75,159,189,.28); background: rgba(75,159,189,.07); cursor: default; }
 .input:focus { border-color: var(--focus); outline: 2px solid rgba(116,203,226,.18); outline-offset: 0; }
+.field-missing > label, .field-missing > legend, .field-missing > .required { color: var(--danger); }
+.input.input-missing {
+  border-color: var(--danger);
+  background: rgba(255, 156, 171, .08);
+  box-shadow: 0 0 0 2px rgba(255, 156, 171, .12);
+}
+.input.input-missing:focus { border-color: var(--danger); outline-color: rgba(255, 156, 171, .24); }
 .field-help { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 11px; }
 .field-error { margin: 0; color: var(--danger); font-size: 12px; }
 .upload-zone { padding: 20px; display: grid; place-items: center; gap: 8px; border: 1px dashed rgba(255,255,255,.3); border-radius: 12px; background: rgba(255,255,255,.025); text-align: center; cursor: pointer; }

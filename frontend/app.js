@@ -658,6 +658,16 @@
       ["dragleave", "drop"].forEach((name) => upload.addEventListener(name, (event) => { event.preventDefault(); upload.classList.remove("drag"); }));
     }
     document.getElementById("request-form")?.addEventListener("submit", submitRequest);
+    document.querySelectorAll("#request-form [required]").forEach((field) => {
+      const clearMissingState = () => {
+        if (!String(field.value || "").trim()) return;
+        field.classList.remove("input-missing");
+        field.removeAttribute("aria-invalid");
+        field.closest(".field")?.classList.remove("field-missing");
+      };
+      field.addEventListener("input", clearMissingState);
+      field.addEventListener("change", clearMissingState);
+    });
     const priorityInputs = ["impact", "affectedPeople", "desiredDate", "criticalIncident"]
       .map((id) => document.getElementById(id))
       .filter(Boolean);
@@ -692,6 +702,20 @@
     list.innerHTML = state.pendingFiles.map((file, index) => `<div class="file-item"><span>${icon("paperclip")} ${escapeHtml(file.name)} <span class="file-size">${Math.ceil(file.size / 1024)} KB</span></span><button class="btn ghost small" type="button" data-action="remove-pending-file" data-index="${index}" aria-label="Remover o arquivo ${escapeHtml(file.name)}">${icon("close")}Remover</button></div>`).join("");
   }
 
+  function highlightMissingRequiredFields(form) {
+    const requiredFields = Array.from(form.querySelectorAll("[required]"));
+    const missingFields = requiredFields.filter((field) => !String(field.value || "").trim());
+    requiredFields.forEach((field) => {
+      const isMissing = missingFields.includes(field);
+      field.classList.toggle("input-missing", isMissing);
+      field.closest(".field")?.classList.toggle("field-missing", isMissing);
+      if (isMissing) field.setAttribute("aria-invalid", "true");
+      else field.removeAttribute("aria-invalid");
+    });
+    missingFields[0]?.focus();
+    return missingFields;
+  }
+
   async function submitRequest(event) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -716,9 +740,9 @@
       ...priorityResult,
       priority: priorityResult.calculatedPriority,
     };
-    if (!payload.requesterName || !payload.requesterSector || !payload.targetSector || !payload.category || !payload.desiredDate || !payload.title || !payload.description || !payload.impact || !payload.affectedPeople || !payload.urgency) {
-      message.innerHTML = `<div class="notice error" style="margin-bottom:18px">${icon("alert")}<span>Preencha todos os campos obrigatórios.</span></div>`;
-      message.focus();
+    const missingFields = highlightMissingRequiredFields(form);
+    if (missingFields.length) {
+      message.innerHTML = `<div class="notice error" role="alert" style="margin-bottom:18px">${icon("alert")}<span>Preencha os campos obrigatórios destacados em vermelho.</span></div>`;
       return;
     }
     const files = [...state.pendingFiles];
