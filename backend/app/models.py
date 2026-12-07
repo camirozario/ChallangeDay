@@ -13,6 +13,7 @@ class Request(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     requester_name = db.Column(db.String(120), nullable=False)
     requester_sector = db.Column(db.String(120), nullable=False)
+    target_sector = db.Column(db.String(120), nullable=False, default="Operações")
     category = db.Column(db.String(120), nullable=False)
     title = db.Column(db.String(180), nullable=False, default="Solicitação")
     description = db.Column(db.Text, nullable=False)
@@ -52,6 +53,7 @@ class Request(db.Model):
             "id": self.id,
             "requesterName": self.requester_name,
             "requesterSector": self.requester_sector,
+            "targetSector": self.target_sector,
             "category": self.category,
             "title": self.title,
             "description": self.description,

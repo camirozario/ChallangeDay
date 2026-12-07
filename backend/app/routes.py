@@ -67,6 +67,7 @@ def create_request():
     required = (
         "requesterName",
         "requesterSector",
+        "targetSector",
         "category",
         "title",
         "description",
@@ -86,6 +87,7 @@ def create_request():
     item = Request(
         requester_name=payload["requesterName"].strip(),
         requester_sector=payload["requesterSector"].strip(),
+        target_sector=payload["targetSector"].strip(),
         category=payload["category"].strip(),
         title=payload["title"].strip(),
         description=payload["description"].strip(),
@@ -114,6 +116,7 @@ def update_request(item_id):
     fields = {
         "requesterName": "requester_name",
         "requesterSector": "requester_sector",
+        "targetSector": "target_sector",
         "category": "category",
         "title": "title",
         "description": "description",

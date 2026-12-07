@@ -60,8 +60,10 @@ def ensure_request_columns():
     if db.engine.dialect.name != "sqlite":
         return
     existing = {column["name"] for column in inspect(db.engine).get_columns("requests")}
+    target_sector_added = "target_sector" not in existing
     columns = {
         "title": "VARCHAR(180) NOT NULL DEFAULT 'Solicitação'",
+        "target_sector": "VARCHAR(120) NOT NULL DEFAULT 'Operações'",
         "impact": "VARCHAR(20)",
         "impact_score": "INTEGER NOT NULL DEFAULT 0",
         "affected_people": "VARCHAR(20)",
@@ -79,6 +81,10 @@ def ensure_request_columns():
     db.session.execute(
         text("UPDATE requests SET calculated_priority = priority WHERE impact IS NULL")
     )
+    if target_sector_added:
+        db.session.execute(
+            text("UPDATE requests SET target_sector = 'Tecnologia' WHERE requester_name = 'Marina Alves'")
+        )
     db.session.execute(
         text(
             """
@@ -101,6 +107,7 @@ def build_received_demo_request():
     return Request(
         requester_name="Rafael Costa",
         requester_sector="Financeiro",
+        target_sector="Operações",
         category="access",
         title="Acesso ao painel de indicadores",
         description=(
@@ -138,6 +145,7 @@ def seed_database():
         Request(
             requester_name="Marina Alves",
             requester_sector="Operações",
+            target_sector="Tecnologia",
             category="access",
             title="Acesso ao sistema interno",
             description="Preciso de acesso ao sistema interno para a equipe.",
@@ -157,6 +165,7 @@ def seed_database():
         Request(
             requester_name="Ana Lima",
             requester_sector="Pessoas",
+            target_sector="Operações",
             category="registration",
             title="Cadastro de pessoa colaboradora",
             description="Cadastro de uma nova pessoa colaboradora.",
@@ -174,6 +183,7 @@ def seed_database():
         Request(
             requester_name="Eli Souza",
             requester_sector="Financeiro",
+            target_sector="Operações",
             category="spreadsheet",
             title="Atualização de planilha compartilhada",
             description="Atualização de uma planilha compartilhada.",

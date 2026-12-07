@@ -3,6 +3,7 @@
 
   const STORAGE_KEY = "pulse-demo-requests-v4";
   const CURRENT_USER = { name: "Marina Alves", sector: "Operações", initials: "MA" };
+  const SECTORS = ["Operações", "Financeiro", "Pessoas", "Tecnologia", "Jurídico", "Comercial"];
   const routes = new Set(["dashboard", "new", "mine", "queue", "guidance"]);
   const state = {
     route: "dashboard",
@@ -110,6 +111,10 @@
     });
   }
 
+  function isReceivedByCurrentSector(item) {
+    return item.targetSector === CURRENT_USER.sector && wasReceivedByHumanTeam(item);
+  }
+
   function orderReceivedRequests(items) {
     return [...items].sort((first, second) => {
       const statusOrder = Number(first.status === "resolved") - Number(second.status === "resolved");
@@ -122,7 +127,7 @@
     const today = nowIso();
     return [
       {
-        id: 4, title: "Acesso ao painel de indicadores", requesterName: "Rafael Costa", requesterSector: "Financeiro", category: "access",
+        id: 4, title: "Acesso ao painel de indicadores", requesterName: "Rafael Costa", requesterSector: "Financeiro", targetSector: "Operações", category: "access",
         description: "A equipe financeira precisa de acesso ao painel de indicadores para o fechamento mensal.",
         impact: "blocked", impactScore: 2, affectedPeople: "team", affectedScore: 1,
         urgency: "week", urgencyScore: 1, urgencyJustification: "", priorityScore: 4,
@@ -134,7 +139,7 @@
         ], createdAt: today, updatedAt: today,
       },
       {
-        id: 1, title: "Acesso ao sistema interno", requesterName: "Marina Alves", requesterSector: "Operações", category: "access",
+        id: 1, title: "Acesso ao sistema interno", requesterName: "Marina Alves", requesterSector: "Operações", targetSector: "Tecnologia", category: "access",
         description: "Preciso de acesso ao sistema interno para a equipe.", impact: "blocked", impactScore: 2,
         affectedPeople: "team", affectedScore: 1, urgency: "today", urgencyScore: 3,
         urgencyJustification: "A equipe está sem acesso para executar a atividade.", priorityScore: 6,
@@ -146,7 +151,7 @@
         ], createdAt: today, updatedAt: today,
       },
       {
-        id: 2, title: "Cadastro de pessoa colaboradora", requesterName: "Ana Lima", requesterSector: "Pessoas", category: "registration",
+        id: 2, title: "Cadastro de pessoa colaboradora", requesterName: "Ana Lima", requesterSector: "Pessoas", targetSector: "Operações", category: "registration",
         description: "Cadastro de uma nova pessoa colaboradora.", impact: "impaired", impactScore: 1,
         affectedPeople: "team", affectedScore: 1, urgency: "week", urgencyScore: 1,
         urgencyJustification: "", priorityScore: 3, calculatedPriority: "medium", criticalIncident: false,
@@ -155,7 +160,7 @@
         history: [{ id: 3, event: "Solicitação criada", createdAt: today }], createdAt: today, updatedAt: today,
       },
       {
-        id: 3, title: "Atualização de planilha compartilhada", requesterName: "Eli Souza", requesterSector: "Financeiro", category: "spreadsheet",
+        id: 3, title: "Atualização de planilha compartilhada", requesterName: "Eli Souza", requesterSector: "Financeiro", targetSector: "Operações", category: "spreadsheet",
         description: "Atualização de uma planilha compartilhada.", impact: "normal", impactScore: 0,
         affectedPeople: "self", affectedScore: 0, urgency: "wait", urgencyScore: 0,
         urgencyJustification: "", priorityScore: 0, calculatedPriority: "low", criticalIncident: false,
@@ -170,7 +175,14 @@
     read() {
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-        if (Array.isArray(saved)) return saved;
+        if (Array.isArray(saved)) {
+          const migrated = saved.map((item) => ({
+            ...item,
+            targetSector: item.targetSector || (item.requesterName === CURRENT_USER.name ? "Tecnologia" : "Operações"),
+          }));
+          this.write(migrated);
+          return migrated;
+        }
       } catch (error) {
         console.warn("Pulse: não foi possível ler o armazenamento local.", error);
       }
@@ -373,7 +385,7 @@
       <tr>
         <td>${formatDate(item.createdAt)}</td>
         <td>${showDetailsAction || !linkToHumanQueue ? escapeHtml(item.title || labels.category[item.category]) : `<button class="table-link" data-action="select-request" data-id="${item.id}">${escapeHtml(item.title || labels.category[item.category])}</button>`}</td>
-        <td>${escapeHtml(item.requesterSector || "—")}</td>
+        <td>${escapeHtml((linkToHumanQueue ? item.requesterSector : item.targetSector) || "—")}</td>
         <td>${badge("priority", item.priority)}</td>
         ${showDetailsAction ? `<td>${badge("status", item.status)}</td>` : ""}
         <td>${escapeHtml(item.assignee || "—")}</td>
@@ -382,12 +394,13 @@
   }
 
   function dashboardView() {
-    const receivedRequests = orderReceivedRequests(state.requests.filter(wasReceivedByHumanTeam));
+    const sectorRequests = state.requests.filter((item) => item.targetSector === CURRENT_USER.sector);
+    const receivedRequests = orderReceivedRequests(sectorRequests.filter(wasReceivedByHumanTeam));
     const counts = {
       received: receivedRequests.length,
-      progress: state.requests.filter((item) => ["processing", "human_review"].includes(item.status)).length,
-      waiting: state.requests.filter((item) => item.status === "open").length,
-      resolved: state.requests.filter((item) => item.status === "resolved").length,
+      progress: sectorRequests.filter((item) => ["processing", "human_review"].includes(item.status)).length,
+      waiting: sectorRequests.filter((item) => item.status === "open").length,
+      resolved: sectorRequests.filter((item) => item.status === "resolved").length,
     };
     return `${pageHeader("Visão geral", `Olá, ${CURRENT_USER.name.split(" ")[0]}!`, "Acompanhe as solicitações recebidas pela equipe e o andamento da operação.", `<a class="btn" href="#new">${icon("plus")}Nova solicitação</a>`)}
       <section class="grid stats" aria-label="Indicadores da operação">
@@ -410,6 +423,7 @@
           <div class="form-grid">
             <div class="field"><label for="requesterName">Nome do solicitante</label><input class="input predefined" id="requesterName" name="requesterName" value="${CURRENT_USER.name}" readonly aria-readonly="true"><span class="field-help">Preenchido pelo perfil da pessoa.</span></div>
             <div class="field"><label for="requesterSector">Área</label><input class="input predefined" id="requesterSector" name="requesterSector" value="${CURRENT_USER.sector}" readonly aria-readonly="true"><span class="field-help">Preenchida pelo perfil da pessoa.</span></div>
+            <div class="field"><label for="targetSector">Setor responsável <span class="required">*</span></label><select class="input" id="targetSector" name="targetSector" required><option value="">Selecione o setor de destino</option>${SECTORS.map((sector) => `<option value="${sector}">${sector}</option>`).join("")}</select></div>
             <div class="field"><label for="category">Categoria <span class="required">*</span></label><select class="input" id="category" name="category" required><option value="">Selecione</option>${Object.entries(labels.category).map(([value,label]) => `<option value="${value}">${label}</option>`).join("")}</select></div>
             <div class="field full"><label for="title">Título da solicitação <span class="required">*</span></label><input class="input" id="title" name="title" maxlength="120" placeholder="Resuma a solicitação em uma frase curta" required></div>
             <div class="field"><label for="impact">Impacto na atividade <span class="required">*</span></label><select class="input" id="impact" name="impact" required><option value="">Selecione</option><option value="normal">Atividade continua normalmente</option><option value="impaired">Atividade prejudicada</option><option value="blocked">Atividade bloqueada</option></select></div>
@@ -429,7 +443,7 @@
   function mineView() {
     const myRequests = state.requests.filter((item) => item.requesterName === CURRENT_USER.name);
     return `${pageHeader("Acompanhamento", "Minhas solicitações", "Consulte o status das solicitações feitas por você.", `<a class="btn" href="#new">${icon("plus")}Nova solicitação</a>`)}
-      <section class="panel"><div class="panel-header"><h2>Solicitações feitas por mim</h2></div><div class="panel-body table-wrap"><table class="requests-table"><thead><tr><th>Data</th><th>Título</th><th>Área solicitante</th><th>Prioridade</th><th>Responsável</th></tr></thead><tbody>${requestRows(myRequests, false, false)}</tbody></table></div></section>`;
+      <section class="panel"><div class="panel-header"><h2>Solicitações feitas por mim</h2></div><div class="panel-body table-wrap"><table class="requests-table"><thead><tr><th>Data</th><th>Título</th><th>Setor responsável</th><th>Prioridade</th><th>Responsável</th></tr></thead><tbody>${requestRows(myRequests, false, false)}</tbody></table></div></section>`;
   }
 
   function selectedRequest() {
@@ -442,13 +456,13 @@
       ? item.attachments.map((attachment) => `<div class="file-item"><span>${icon("paperclip")} ${escapeHtml(attachment.name)} <span class="file-size">${Math.ceil((attachment.size || 0) / 1024)} KB</span></span><button class="btn ghost small" type="button" data-action="delete-attachment" data-request-id="${item.id}" data-attachment-id="${attachment.id}" aria-label="Excluir o arquivo ${escapeHtml(attachment.name)}">${icon("close")}Excluir</button></div>`).join("")
       : `<p class="subtitle">Nenhum anexo nesta solicitação.</p>`;
     return `<div class="grid details-grid">
-      <article class="panel detail-card"><h3>Detalhes da solicitação</h3><dl class="detail-list"><dt>Título</dt><dd>${escapeHtml(item.title || "—")}</dd><dt>Solicitante</dt><dd>${escapeHtml(item.requesterName)}</dd><dt>Área</dt><dd>${escapeHtml(item.requesterSector)}</dd><dt>Categoria</dt><dd>${escapeHtml(labels.category[item.category] || item.category)}</dd><dt>Descrição</dt><dd>${escapeHtml(item.description)}</dd><dt>Impacto</dt><dd>${escapeHtml(labels.impact[item.impact] || "—")} (${item.impactScore ?? 0} pontos)</dd><dt>Pessoas afetadas</dt><dd>${escapeHtml(labels.affectedPeople[item.affectedPeople] || "—")} (${item.affectedScore ?? 0} pontos)</dd><dt>Urgência</dt><dd>${escapeHtml(labels.urgency[item.urgency] || "—")} (${item.urgencyScore ?? 0} pontos)</dd>${item.urgencyJustification ? `<dt>Justificativa</dt><dd>${escapeHtml(item.urgencyJustification)}</dd>` : ""}<dt>Incidente crítico</dt><dd>${item.criticalIncident ? "Sim" : "Não"}</dd><dt>Pontuação total</dt><dd>${item.priorityScore ?? "—"}</dd><dt>Prioridade calculada</dt><dd>${badge("priority", item.calculatedPriority || item.priority)}</dd><dt>Prioridade atual</dt><dd>${badge("priority", item.priority)}</dd><dt>Status</dt><dd>${badge("status", item.status)}</dd></dl><h3>Anexos</h3><div class="file-list">${attachments}</div>${allowPriorityReview ? `<div class="field"><label for="priority-review-${item.id}">Revisar prioridade</label><select class="input" id="priority-review-${item.id}" data-priority-review><option value="low" ${item.priority === "low" ? "selected" : ""}>Baixa</option><option value="medium" ${item.priority === "medium" ? "selected" : ""}>Média</option><option value="high" ${item.priority === "high" ? "selected" : ""}>Alta</option></select><div class="button-row"><button class="btn secondary" data-action="review-priority" data-id="${item.id}">Salvar prioridade revisada</button><button class="btn" data-action="resolve" data-id="${item.id}">${icon("check")}Marcar como resolvida</button></div></div>` : ""}</article>
+      <article class="panel detail-card"><h3>Detalhes da solicitação</h3><dl class="detail-list"><dt>Título</dt><dd>${escapeHtml(item.title || "—")}</dd><dt>Solicitante</dt><dd>${escapeHtml(item.requesterName)}</dd><dt>Área solicitante</dt><dd>${escapeHtml(item.requesterSector)}</dd><dt>Setor responsável</dt><dd>${escapeHtml(item.targetSector || "—")}</dd><dt>Categoria</dt><dd>${escapeHtml(labels.category[item.category] || item.category)}</dd><dt>Descrição</dt><dd>${escapeHtml(item.description)}</dd><dt>Impacto</dt><dd>${escapeHtml(labels.impact[item.impact] || "—")} (${item.impactScore ?? 0} pontos)</dd><dt>Pessoas afetadas</dt><dd>${escapeHtml(labels.affectedPeople[item.affectedPeople] || "—")} (${item.affectedScore ?? 0} pontos)</dd><dt>Urgência</dt><dd>${escapeHtml(labels.urgency[item.urgency] || "—")} (${item.urgencyScore ?? 0} pontos)</dd>${item.urgencyJustification ? `<dt>Justificativa</dt><dd>${escapeHtml(item.urgencyJustification)}</dd>` : ""}<dt>Incidente crítico</dt><dd>${item.criticalIncident ? "Sim" : "Não"}</dd><dt>Pontuação total</dt><dd>${item.priorityScore ?? "—"}</dd><dt>Prioridade calculada</dt><dd>${badge("priority", item.calculatedPriority || item.priority)}</dd><dt>Prioridade atual</dt><dd>${badge("priority", item.priority)}</dd><dt>Status</dt><dd>${badge("status", item.status)}</dd></dl><h3>Anexos</h3><div class="file-list">${attachments}</div>${allowPriorityReview ? `<div class="field"><label for="priority-review-${item.id}">Revisar prioridade</label><select class="input" id="priority-review-${item.id}" data-priority-review><option value="low" ${item.priority === "low" ? "selected" : ""}>Baixa</option><option value="medium" ${item.priority === "medium" ? "selected" : ""}>Média</option><option value="high" ${item.priority === "high" ? "selected" : ""}>Alta</option></select><div class="button-row"><button class="btn secondary" data-action="review-priority" data-id="${item.id}">Salvar prioridade revisada</button><button class="btn" data-action="resolve" data-id="${item.id}">${icon("check")}Marcar como resolvida</button></div></div>` : ""}</article>
       <article class="panel detail-card"><h3>Histórico</h3><ol class="timeline">${(item.history || []).map((entry) => `<li>${escapeHtml(entry.event)}<time datetime="${escapeHtml(entry.createdAt)}">${formatDate(entry.createdAt, true)}</time></li>`).join("")}</ol></article>
     </div>`;
   }
 
   function queueView() {
-    const queue = orderReceivedRequests(state.requests.filter(wasReceivedByHumanTeam));
+    const queue = orderReceivedRequests(state.requests.filter(isReceivedByCurrentSector));
     const filtered = queue.filter((item) => (state.filters.priority === "all" || item.priority === state.filters.priority) && (state.filters.status === "all" || item.status === state.filters.status));
     const selected = filtered.find((item) => Number(item.id) === Number(state.selectedId));
     return `${pageHeader("Operação humana", "Atendimento humano", "Fila de solicitações que precisam de análise da equipe.")}
@@ -594,6 +608,7 @@
     const priorityResult = calculatePriority(priorityValues);
     const payload = {
       requesterName: String(data.get("requesterName") || "").trim(), requesterSector: String(data.get("requesterSector") || "").trim(),
+      targetSector: String(data.get("targetSector") || "").trim(),
       category: String(data.get("category") || "").trim(),
       title: String(data.get("title") || "").trim(),
       description: String(data.get("description") || "").trim(),
@@ -602,7 +617,7 @@
       ...priorityResult,
       priority: priorityResult.calculatedPriority,
     };
-    if (!payload.requesterName || !payload.requesterSector || !payload.category || !payload.title || !payload.description || !payload.impact || !payload.affectedPeople || !payload.urgency || (payload.urgency === "today" && !payload.urgencyJustification)) {
+    if (!payload.requesterName || !payload.requesterSector || !payload.targetSector || !payload.category || !payload.title || !payload.description || !payload.impact || !payload.affectedPeople || !payload.urgency || (payload.urgency === "today" && !payload.urgencyJustification)) {
       message.innerHTML = `<div class="notice error" style="margin-bottom:18px">${icon("alert")}<span>Preencha todos os campos obrigatórios.</span></div>`;
       message.focus();
       return;

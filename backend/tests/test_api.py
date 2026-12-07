@@ -24,6 +24,7 @@ class PulseApiTest(unittest.TestCase):
         payload = {
             "requesterName": "Pessoa Teste",
             "requesterSector": "Operações",
+            "targetSector": "Tecnologia",
             "category": category,
             "title": "Solicitação de teste",
             "description": "Solicitação criada durante o teste automatizado.",
@@ -67,6 +68,7 @@ class PulseApiTest(unittest.TestCase):
             item for item in requests if item["requesterName"] == "Rafael Costa"
         )
         self.assertEqual(received_demo["requesterSector"], "Financeiro")
+        self.assertEqual(received_demo["targetSector"], "Operações")
         self.assertEqual(received_demo["title"], "Acesso ao painel de indicadores")
         self.assertEqual(received_demo["status"], "human_review")
 
