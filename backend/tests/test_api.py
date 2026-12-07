@@ -20,16 +20,20 @@ class PulseApiTest(unittest.TestCase):
     def tearDown(self):
         self.uploads.cleanup()
 
-    def create_request(self, category="access"):
+    def create_request(self, category="access", **changes):
+        payload = {
+            "requesterName": "Pessoa Teste",
+            "requesterSector": "Operações",
+            "category": category,
+            "description": "Solicitação criada durante o teste automatizado.",
+            "impact": "normal",
+            "affectedPeople": "self",
+            "urgency": "wait",
+        }
+        payload.update(changes)
         response = self.client.post(
             "/api/requests",
-            json={
-                "requesterName": "Pessoa Teste",
-                "requesterSector": "Operações",
-                "category": category,
-                "description": "Solicitação criada durante o teste automatizado.",
-                "priority": "medium",
-            },
+            json=payload,
         )
         self.assertEqual(response.status_code, 201)
         return response.get_json()
@@ -61,6 +65,34 @@ class PulseApiTest(unittest.TestCase):
         response = self.client.post(f"/api/requests/{item['id']}/guidance")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.get_json()["status"], "human_review")
+
+    def test_system_priority_ranges_and_critical_override(self):
+        low = self.create_request()
+        medium = self.create_request(impact="blocked", affectedPeople="team")
+        high = self.create_request(
+            impact="blocked", affectedPeople="multiple", urgency="week"
+        )
+        critical = self.create_request(criticalIncident=True)
+        self.assertEqual(low["priority"], "low")
+        self.assertEqual(low["priorityScore"], 0)
+        self.assertEqual(medium["priority"], "medium")
+        self.assertEqual(medium["priorityScore"], 3)
+        self.assertEqual(high["priority"], "high")
+        self.assertEqual(high["priorityScore"], 5)
+        self.assertEqual(critical["priority"], "high")
+        self.assertEqual(critical["priorityScore"], 0)
+
+    def test_team_can_review_priority(self):
+        item = self.create_request()
+        response = self.client.patch(
+            f"/api/requests/{item['id']}",
+            json={
+                "priority": "high",
+                "historyEvent": "Prioridade revisada pela equipe para Alta",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["priority"], "high")
 
     def test_attachment_upload(self):
         item = self.create_request()

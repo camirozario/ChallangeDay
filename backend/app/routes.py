@@ -11,6 +11,40 @@ from .services.guidance import find_guidance
 
 api = Blueprint("api", __name__, url_prefix="/api")
 
+PRIORITY_RULES = {
+    "impact": {"normal": 0, "impaired": 1, "blocked": 2},
+    "affectedPeople": {"self": 0, "team": 1, "multiple": 2},
+    "urgency": {"wait": 0, "week": 1, "today": 3},
+}
+
+
+def score_criterion(criterion, value):
+    return PRIORITY_RULES[criterion].get(value, 0)
+
+
+def classify_priority(score, critical_incident):
+    if critical_incident or score >= 5:
+        return "high"
+    if score >= 3:
+        return "medium"
+    return "low"
+
+
+def calculate_priority(payload):
+    impact_score = score_criterion("impact", payload.get("impact"))
+    affected_score = score_criterion("affectedPeople", payload.get("affectedPeople"))
+    urgency_score = score_criterion("urgency", payload.get("urgency"))
+    priority_score = impact_score + affected_score + urgency_score
+    critical_incident = bool(payload.get("criticalIncident", False))
+    return {
+        "impact_score": impact_score,
+        "affected_score": affected_score,
+        "urgency_score": urgency_score,
+        "priority_score": priority_score,
+        "calculated_priority": classify_priority(priority_score, critical_incident),
+        "critical_incident": critical_incident,
+    }
+
 
 def add_event(item, message):
     item.events.append(RequestEvent(event=message))
@@ -30,17 +64,35 @@ def list_requests():
 @api.post("/requests")
 def create_request():
     payload = request.get_json(silent=True) or {}
-    required = ("requesterName", "requesterSector", "category", "description")
+    required = (
+        "requesterName",
+        "requesterSector",
+        "category",
+        "description",
+        "impact",
+        "affectedPeople",
+        "urgency",
+    )
     missing = [field for field in required if not str(payload.get(field, "")).strip()]
+    if payload.get("urgency") == "today" and not str(
+        payload.get("urgencyJustification", "")
+    ).strip():
+        missing.append("urgencyJustification")
     if missing:
         return {"error": "Campos obrigatórios ausentes", "fields": missing}, 400
 
+    priority = calculate_priority(payload)
     item = Request(
         requester_name=payload["requesterName"].strip(),
         requester_sector=payload["requesterSector"].strip(),
         category=payload["category"].strip(),
         description=payload["description"].strip(),
-        priority=payload.get("priority", "medium"),
+        impact=payload["impact"],
+        affected_people=payload["affectedPeople"],
+        urgency=payload["urgency"],
+        urgency_justification=payload.get("urgencyJustification") or None,
+        priority=priority["calculated_priority"],
+        **priority,
     )
     add_event(item, "Solicitação criada")
     db.session.add(item)

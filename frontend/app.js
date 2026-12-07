@@ -68,12 +68,45 @@
     },
   };
 
+  const PRIORITY_RULES = {
+    impact: { normal: 0, impaired: 1, blocked: 2 },
+    affectedPeople: { self: 0, team: 1, multiple: 2 },
+    urgency: { wait: 0, week: 1, today: 3 },
+  };
+
+  function scoreCriterion(criterion, value) {
+    return PRIORITY_RULES[criterion][value] ?? 0;
+  }
+
+  function classifyPriority(score, criticalIncident) {
+    if (criticalIncident || score >= 5) return "high";
+    if (score >= 3) return "medium";
+    return "low";
+  }
+
+  function calculatePriority(values) {
+    const impactScore = scoreCriterion("impact", values.impact);
+    const affectedScore = scoreCriterion("affectedPeople", values.affectedPeople);
+    const urgencyScore = scoreCriterion("urgency", values.urgency);
+    const priorityScore = impactScore + affectedScore + urgencyScore;
+    return {
+      impactScore,
+      affectedScore,
+      urgencyScore,
+      priorityScore,
+      calculatedPriority: classifyPriority(priorityScore, values.criticalIncident),
+    };
+  }
+
   const seedRequests = () => {
     const today = nowIso();
     return [
       {
         id: 1, requesterName: "Marina Alves", requesterSector: "Operações", category: "access",
-        description: "Preciso de acesso ao sistema interno para a equipe.", priority: "high",
+        description: "Preciso de acesso ao sistema interno para a equipe.", impact: "blocked", impactScore: 2,
+        affectedPeople: "team", affectedScore: 1, urgency: "today", urgencyScore: 3,
+        urgencyJustification: "A equipe está sem acesso para executar a atividade.", priorityScore: 6,
+        calculatedPriority: "high", criticalIncident: false, priority: "high",
         status: "human_review", assignee: "João", attachments: [], guidance: null,
         history: [
           { id: 1, event: "Solicitação criada", createdAt: today },
@@ -82,13 +115,19 @@
       },
       {
         id: 2, requesterName: "Ana Lima", requesterSector: "Pessoas", category: "registration",
-        description: "Cadastro de uma nova pessoa colaboradora.", priority: "medium", status: "open",
+        description: "Cadastro de uma nova pessoa colaboradora.", impact: "impaired", impactScore: 1,
+        affectedPeople: "team", affectedScore: 1, urgency: "week", urgencyScore: 1,
+        urgencyJustification: "", priorityScore: 3, calculatedPriority: "medium", criticalIncident: false,
+        priority: "medium", status: "open",
         assignee: null, attachments: [], guidance: null,
         history: [{ id: 3, event: "Solicitação criada", createdAt: today }], createdAt: today, updatedAt: today,
       },
       {
         id: 3, requesterName: "Eli Souza", requesterSector: "Financeiro", category: "spreadsheet",
-        description: "Atualização de uma planilha compartilhada.", priority: "low", status: "resolved",
+        description: "Atualização de uma planilha compartilhada.", impact: "normal", impactScore: 0,
+        affectedPeople: "self", affectedScore: 0, urgency: "wait", urgencyScore: 0,
+        urgencyJustification: "", priorityScore: 0, calculatedPriority: "low", criticalIncident: false,
+        priority: "low", status: "resolved",
         assignee: "Ana", attachments: [], guidance: null,
         history: [{ id: 4, event: "Solicitação criada", createdAt: today }], createdAt: today, updatedAt: today,
       },
@@ -291,16 +330,11 @@
       <section class="grid stats" aria-label="Indicadores da operação">
         ${[[counts.received,"Recebidas"],[counts.progress,"Atrasadas"],[counts.waiting,"Aguardando"],[counts.resolved,"Concluídas"]].map(([value,label]) => `<article class="panel stat"><strong class="stat-value">${value}</strong><span class="stat-label">${label}</span></article>`).join("")}
       </section>
-      <div class="grid content-grid">
+      <div>
         <section class="panel" aria-labelledby="recent-title">
           <div class="panel-header"><div><h2 id="recent-title">Minhas solicitações para resolver</h2><p class="subtitle">Demandas abertas, aguardando orientação ou atendimento.</p></div></div>
           <div class="panel-body table-wrap"><table><thead><tr><th>Data</th><th>Solicitação</th><th>Prioridade</th><th>Status</th><th>Responsável</th></tr></thead><tbody>${requestRows(actionable.slice(0, 5))}</tbody></table></div>
         </section>
-        <aside class="panel guidance-card">
-          <p class="eyebrow">Fluxo Pulse</p><h2>Conhecimento antes da fila</h2>
-          <p class="subtitle">Cada demanda consulta a base de conhecimento. Quando não houver resposta confiável, ela segue para atendimento humano.</p>
-          <div class="notice info" style="margin-top:20px">${icon("spark")}<span>O adaptador atual é demonstrativo e já está isolado para a futura integração das LLMs.</span></div>
-        </aside>
       </div>`;
   }
 
@@ -314,7 +348,12 @@
             <div class="field"><label for="requesterName">Nome do solicitante</label><input class="input predefined" id="requesterName" name="requesterName" value="${CURRENT_USER.name}" readonly aria-readonly="true"><span class="field-help">Preenchido pelo perfil da pessoa.</span></div>
             <div class="field"><label for="requesterSector">Área</label><input class="input predefined" id="requesterSector" name="requesterSector" value="${CURRENT_USER.sector}" readonly aria-readonly="true"><span class="field-help">Preenchida pelo perfil da pessoa.</span></div>
             <div class="field"><label for="category">Categoria <span class="required">*</span></label><select class="input" id="category" name="category" required><option value="">Selecione</option>${Object.entries(labels.category).map(([value,label]) => `<option value="${value}">${label}</option>`).join("")}</select></div>
-            <div class="field"><label for="priority">Prioridade</label><select class="input" id="priority" name="priority"><option value="low">Baixa</option><option value="medium" selected>Média</option><option value="high">Alta</option></select></div>
+            <div class="field"><label for="impact">Impacto na atividade <span class="required">*</span></label><select class="input" id="impact" name="impact" required><option value="">Selecione</option><option value="normal">Atividade continua normalmente</option><option value="impaired">Atividade prejudicada</option><option value="blocked">Atividade bloqueada</option></select></div>
+            <div class="field"><label for="affectedPeople">Pessoas afetadas <span class="required">*</span></label><select class="input" id="affectedPeople" name="affectedPeople" required><option value="">Selecione</option><option value="self">Somente eu</option><option value="team">Minha equipe</option><option value="multiple">Várias equipes</option></select></div>
+            <div class="field"><label for="urgency">Urgência <span class="required">*</span></label><select class="input" id="urgency" name="urgency" required><option value="">Selecione</option><option value="wait">Pode aguardar</option><option value="week">Precisa ser resolvido nesta semana</option><option value="today">Precisa ser resolvido hoje</option></select></div>
+            <div class="field"><label for="priority">Prioridade calculada</label><select class="input predefined" id="priority" name="priority" disabled aria-describedby="priority-help"><option value="low">Baixa</option><option value="medium">Média</option><option value="high">Alta</option></select><span class="field-help" id="priority-help">Calculada pelo sistema a partir dos critérios.</span></div>
+            <div class="field full" id="urgency-justification-field" hidden><label for="urgencyJustification">Justificativa da urgência <span class="required">*</span></label><textarea class="input" id="urgencyJustification" name="urgencyJustification" maxlength="500" placeholder="Explique por que esta solicitação precisa ser resolvida hoje."></textarea></div>
+            <div class="field full"><label class="button-row" for="criticalIncident"><input id="criticalIncident" name="criticalIncident" type="checkbox"> Incidente crítico confirmado</label></div>
             <div class="field full"><label for="description">Descrição da solicitação <span class="required">*</span></label><textarea class="input" id="description" name="description" maxlength="500" placeholder="Conte o que você precisa, incluindo contexto e resultado esperado." required></textarea><div class="field-help"><span>Não inclua senhas ou dados sensíveis.</span><span id="description-count">0 / 500</span></div></div>
             <div class="field full"><span id="attachment-label">Anexos</span><label class="upload-zone" for="attachments" tabindex="0">${icon("upload")}<strong>Adicionar arquivos</strong><span class="subtitle">Até 10 MB por arquivo</span><input id="attachments" name="attachments" type="file" multiple aria-labelledby="attachment-label"></label><div id="file-list" class="file-list"></div></div>
           </div>
@@ -332,10 +371,10 @@
     return state.requests.find((item) => Number(item.id) === Number(state.selectedId)) || state.requests[0];
   }
 
-  function detailsMarkup(item) {
+  function detailsMarkup(item, allowPriorityReview = false) {
     if (!item) return `<div class="empty-state"><div><span class="empty-icon">${icon("inbox")}</span><h2>Nenhuma solicitação</h2><p class="subtitle">As solicitações encaminhadas para a equipe aparecerão aqui.</p></div></div>`;
     return `<div class="grid details-grid">
-      <article class="panel detail-card"><h3>Detalhes da solicitação</h3><dl class="detail-list"><dt>Solicitante</dt><dd>${escapeHtml(item.requesterName)}</dd><dt>Área</dt><dd>${escapeHtml(item.requesterSector)}</dd><dt>Categoria</dt><dd>${escapeHtml(labels.category[item.category] || item.category)}</dd><dt>Descrição</dt><dd>${escapeHtml(item.description)}</dd><dt>Prioridade</dt><dd>${badge("priority", item.priority)}</dd><dt>Status</dt><dd>${badge("status", item.status)}</dd></dl></article>
+      <article class="panel detail-card"><h3>Detalhes da solicitação</h3><dl class="detail-list"><dt>Solicitante</dt><dd>${escapeHtml(item.requesterName)}</dd><dt>Área</dt><dd>${escapeHtml(item.requesterSector)}</dd><dt>Categoria</dt><dd>${escapeHtml(labels.category[item.category] || item.category)}</dd><dt>Descrição</dt><dd>${escapeHtml(item.description)}</dd><dt>Pontuação</dt><dd>${item.priorityScore ?? "—"}</dd><dt>Prioridade calculada</dt><dd>${badge("priority", item.calculatedPriority || item.priority)}</dd><dt>Prioridade atual</dt><dd>${badge("priority", item.priority)}</dd><dt>Status</dt><dd>${badge("status", item.status)}</dd></dl>${allowPriorityReview ? `<div class="field"><label for="priority-review-${item.id}">Revisar prioridade</label><select class="input" id="priority-review-${item.id}" data-priority-review><option value="low" ${item.priority === "low" ? "selected" : ""}>Baixa</option><option value="medium" ${item.priority === "medium" ? "selected" : ""}>Média</option><option value="high" ${item.priority === "high" ? "selected" : ""}>Alta</option></select><button class="btn secondary" data-action="review-priority" data-id="${item.id}">Salvar prioridade revisada</button></div>` : ""}</article>
       <article class="panel detail-card"><h3>Histórico</h3><ol class="timeline">${(item.history || []).map((entry) => `<li>${escapeHtml(entry.event)}<time datetime="${escapeHtml(entry.createdAt)}">${formatDate(entry.createdAt, true)}</time></li>`).join("")}</ol></article>
     </div>`;
   }
@@ -348,7 +387,7 @@
       <section class="panel">
         <div class="panel-header"><div><h2>Fila de atendimento</h2><p class="subtitle">Selecione um item para consultar detalhes e histórico.</p></div><div class="filters"><label><span class="sr-only">Filtrar prioridade</span><select class="input" data-filter="priority"><option value="all">Todas as prioridades</option>${Object.entries(labels.priority).map(([v,l]) => `<option value="${v}" ${state.filters.priority===v?"selected":""}>${l}</option>`).join("")}</select></label><label><span class="sr-only">Filtrar status</span><select class="input" data-filter="status"><option value="all">Todos os status</option><option value="human_review" ${state.filters.status==="human_review"?"selected":""}>Atendimento humano</option></select></label></div></div>
         <div class="panel-body table-wrap"><table><thead><tr><th>Data</th><th>Solicitação</th><th>Prioridade</th><th>Status</th><th>Responsável</th></tr></thead><tbody>${requestRows(filtered)}</tbody></table></div>
-      </section>${detailsMarkup(selected)}`;
+      </section>${detailsMarkup(selected, true)}`;
   }
 
   function guidanceView() {
@@ -412,7 +451,6 @@
     state.route = normalized;
     state.mobileOpen = false;
     render();
-    requestAnimationFrame(() => document.getElementById("main-content")?.focus());
   }
 
   function bindPageEvents() {
@@ -431,9 +469,35 @@
       ["dragleave", "drop"].forEach((name) => upload.addEventListener(name, (event) => { event.preventDefault(); upload.classList.remove("drag"); }));
     }
     document.getElementById("request-form")?.addEventListener("submit", submitRequest);
+    const priorityInputs = ["impact", "affectedPeople", "urgency", "criticalIncident"]
+      .map((id) => document.getElementById(id))
+      .filter(Boolean);
+    priorityInputs.forEach((element) => element.addEventListener("change", updatePriorityPreview));
+    updatePriorityPreview();
     document.querySelectorAll("[data-filter]").forEach((select) => select.addEventListener("change", () => {
       state.filters[select.dataset.filter] = select.value; render();
     }));
+  }
+
+  function readPriorityValues() {
+    return {
+      impact: document.getElementById("impact")?.value || "",
+      affectedPeople: document.getElementById("affectedPeople")?.value || "",
+      urgency: document.getElementById("urgency")?.value || "",
+      criticalIncident: Boolean(document.getElementById("criticalIncident")?.checked),
+    };
+  }
+
+  function updatePriorityPreview() {
+    const urgency = document.getElementById("urgency");
+    const justificationField = document.getElementById("urgency-justification-field");
+    const justification = document.getElementById("urgencyJustification");
+    const priority = document.getElementById("priority");
+    if (!priority) return;
+    const needsJustification = urgency?.value === "today";
+    justificationField.hidden = !needsJustification;
+    justification.required = needsJustification;
+    priority.value = calculatePriority(readPriorityValues()).calculatedPriority;
   }
 
   function renderFiles(files) {
@@ -447,12 +511,23 @@
     const message = document.getElementById("form-message");
     const submit = form.querySelector('[type="submit"]');
     const data = new FormData(form);
+    const priorityValues = {
+      impact: String(data.get("impact") || ""),
+      affectedPeople: String(data.get("affectedPeople") || ""),
+      urgency: String(data.get("urgency") || ""),
+      criticalIncident: data.get("criticalIncident") === "on",
+    };
+    const priorityResult = calculatePriority(priorityValues);
     const payload = {
       requesterName: String(data.get("requesterName") || "").trim(), requesterSector: String(data.get("requesterSector") || "").trim(),
-      category: String(data.get("category") || "").trim(), priority: String(data.get("priority") || "medium"),
+      category: String(data.get("category") || "").trim(),
       description: String(data.get("description") || "").trim(),
+      ...priorityValues,
+      urgencyJustification: String(data.get("urgencyJustification") || "").trim(),
+      ...priorityResult,
+      priority: priorityResult.calculatedPriority,
     };
-    if (!payload.requesterName || !payload.requesterSector || !payload.category || !payload.description) {
+    if (!payload.requesterName || !payload.requesterSector || !payload.category || !payload.description || !payload.impact || !payload.affectedPeople || !payload.urgency || (payload.urgency === "today" && !payload.urgencyJustification)) {
       message.innerHTML = `<div class="notice error" style="margin-bottom:18px">${icon("alert")}<span>Preencha todos os campos obrigatórios.</span></div>`;
       message.focus();
       return;
@@ -498,6 +573,14 @@
     }
     if (action === "retry") loadRequests();
     if (action === "select-request") { state.selectedId = Number(target.dataset.id); location.hash = "queue"; if (state.route === "queue") render(); }
+    if (action === "review-priority") {
+      const id = Number(target.dataset.id);
+      const priority = document.querySelector("[data-priority-review]").value;
+      await Api.patch(id, { priority }, `Prioridade revisada pela equipe para ${labels.priority[priority]}`);
+      state.requests = await Api.list();
+      render();
+      toast("Prioridade revisada com sucesso.");
+    }
     if (action === "resolve" || action === "escalate") {
       target.disabled = true;
       try {

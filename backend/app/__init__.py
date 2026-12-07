@@ -3,6 +3,7 @@ from pathlib import Path
 
 from flask import Flask, send_from_directory
 from flask_cors import CORS
+from sqlalchemy import inspect, text
 
 from .extensions import db
 from .models import Request, RequestEvent
@@ -38,6 +39,7 @@ def create_app(test_config=None):
 
     with app.app_context():
         db.create_all()
+        ensure_request_columns()
         seed_database()
 
     @app.get("/")
@@ -54,6 +56,31 @@ def create_app(test_config=None):
     return app
 
 
+def ensure_request_columns():
+    if db.engine.dialect.name != "sqlite":
+        return
+    existing = {column["name"] for column in inspect(db.engine).get_columns("requests")}
+    columns = {
+        "impact": "VARCHAR(20)",
+        "impact_score": "INTEGER NOT NULL DEFAULT 0",
+        "affected_people": "VARCHAR(20)",
+        "affected_score": "INTEGER NOT NULL DEFAULT 0",
+        "urgency": "VARCHAR(20)",
+        "urgency_score": "INTEGER NOT NULL DEFAULT 0",
+        "urgency_justification": "TEXT",
+        "priority_score": "INTEGER NOT NULL DEFAULT 0",
+        "calculated_priority": "VARCHAR(20) NOT NULL DEFAULT 'low'",
+        "critical_incident": "BOOLEAN NOT NULL DEFAULT 0",
+    }
+    for name, definition in columns.items():
+        if name not in existing:
+            db.session.execute(text(f"ALTER TABLE requests ADD COLUMN {name} {definition}"))
+    db.session.execute(
+        text("UPDATE requests SET calculated_priority = priority WHERE impact IS NULL")
+    )
+    db.session.commit()
+
+
 def seed_database():
     if Request.query.first():
         legacy = Request.query.filter_by(requester_name="Camilla Rozario").first()
@@ -67,6 +94,15 @@ def seed_database():
             requester_sector="Operações",
             category="access",
             description="Preciso de acesso ao sistema interno para a equipe.",
+            impact="blocked",
+            impact_score=2,
+            affected_people="team",
+            affected_score=1,
+            urgency="today",
+            urgency_score=3,
+            urgency_justification="A equipe está sem acesso para executar a atividade.",
+            priority_score=6,
+            calculated_priority="high",
             priority="high",
             status="human_review",
             assignee="João",
@@ -76,6 +112,14 @@ def seed_database():
             requester_sector="Pessoas",
             category="registration",
             description="Cadastro de uma nova pessoa colaboradora.",
+            impact="impaired",
+            impact_score=1,
+            affected_people="team",
+            affected_score=1,
+            urgency="week",
+            urgency_score=1,
+            priority_score=3,
+            calculated_priority="medium",
             priority="medium",
             status="open",
         ),
@@ -84,6 +128,14 @@ def seed_database():
             requester_sector="Financeiro",
             category="spreadsheet",
             description="Atualização de uma planilha compartilhada.",
+            impact="normal",
+            impact_score=0,
+            affected_people="self",
+            affected_score=0,
+            urgency="wait",
+            urgency_score=0,
+            priority_score=0,
+            calculated_priority="low",
             priority="low",
             status="resolved",
             assignee="Ana",
