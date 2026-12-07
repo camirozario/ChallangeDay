@@ -561,8 +561,21 @@
     const statusAction = item.status === "resolved"
       ? `<button class="btn secondary" data-action="reopen" data-id="${item.id}">${icon("arrow")}Marcar como não concluída</button>`
       : `<button class="btn" data-action="resolve" data-id="${item.id}">${icon("check")}Marcar como concluída</button>`;
+    const detailItems = [
+      ["Título", escapeHtml(item.title || "—")],
+      ["Data de envio", formatDate(item.createdAt, true)],
+      ["Data desejada para resolução", formatDesiredDate(item.desiredDate)],
+      ["Solicitante", escapeHtml(item.requesterName)],
+      ["Área solicitante", escapeHtml(item.requesterSector)],
+      ["Setor responsável", escapeHtml(item.targetSector || "—")],
+      ["Categoria", escapeHtml(labels.category[item.category] || item.category)],
+      ["Descrição", escapeHtml(item.description)],
+      ["Prioridade calculada", badge("priority", item.calculatedPriority || item.priority)],
+      ["Prioridade atual", badge("priority", item.priority)],
+      ["Status", badge("status", item.status)],
+    ];
     return `<div class="grid details-grid">
-      <article class="panel detail-card"><h3>Detalhes da solicitação</h3><dl class="detail-list"><dt>Título</dt><dd>${escapeHtml(item.title || "—")}</dd><dt>Data de envio</dt><dd>${formatDate(item.createdAt, true)}</dd><dt>Data desejada para resolução</dt><dd>${formatDesiredDate(item.desiredDate)}</dd><dt>Solicitante</dt><dd>${escapeHtml(item.requesterName)}</dd><dt>Área solicitante</dt><dd>${escapeHtml(item.requesterSector)}</dd><dt>Setor responsável</dt><dd>${escapeHtml(item.targetSector || "—")}</dd><dt>Categoria</dt><dd>${escapeHtml(labels.category[item.category] || item.category)}</dd><dt>Descrição</dt><dd>${escapeHtml(item.description)}</dd><dt>Prioridade calculada</dt><dd>${badge("priority", item.calculatedPriority || item.priority)}</dd><dt>Prioridade atual</dt><dd>${badge("priority", item.priority)}</dd><dt>Status</dt><dd>${badge("status", item.status)}</dd></dl><h3>Anexos</h3><div class="file-list">${attachments}</div>${allowPriorityReview ? `<div class="field"><label for="priority-review-${item.id}">Revisar prioridade</label><select class="input" id="priority-review-${item.id}" data-priority-review><option value="low" ${item.priority === "low" ? "selected" : ""}>Baixa</option><option value="medium" ${item.priority === "medium" ? "selected" : ""}>Média</option><option value="high" ${item.priority === "high" ? "selected" : ""}>Alta</option></select><div class="button-row"><button class="btn secondary" data-action="review-priority" data-id="${item.id}">Salvar prioridade revisada</button>${statusAction}</div></div>` : ""}</article>
+      <article class="panel detail-card"><h3>Detalhes da solicitação</h3><dl class="detail-list">${detailItems.map(([label, value]) => `<div class="detail-item"><dt>${label}</dt><dd>${value}</dd></div>`).join("")}</dl><h3>Anexos</h3><div class="file-list">${attachments}</div>${allowPriorityReview ? `<div class="field priority-review-field"><label for="priority-review-${item.id}">Revisar prioridade</label><div class="priority-review-row"><select class="input" id="priority-review-${item.id}" data-priority-review><option value="low" ${item.priority === "low" ? "selected" : ""}>Baixa</option><option value="medium" ${item.priority === "medium" ? "selected" : ""}>Média</option><option value="high" ${item.priority === "high" ? "selected" : ""}>Alta</option></select><button class="btn secondary" data-action="review-priority" data-id="${item.id}">Salvar prioridade revisada</button></div><div class="button-row status-action-row">${statusAction}</div></div>` : ""}</article>
       <article class="panel detail-card"><h3>Histórico</h3><ol class="timeline">${(item.history || []).map((entry) => `<li>${escapeHtml(entry.event)}<time datetime="${escapeHtml(entry.createdAt)}">${formatDate(entry.createdAt, true)}</time></li>`).join("")}</ol></article>
     </div>`;
   }
