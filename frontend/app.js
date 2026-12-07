@@ -329,7 +329,7 @@
         <td>${badge("priority", item.priority)}</td>
         <td>${badge("status", item.status)}</td>
         <td>${escapeHtml(item.assignee || "—")}</td>
-        ${showDetailsAction ? `<td><button class="btn secondary small" data-action="select-request" data-id="${item.id}">${icon("search")}Ver detalhes</button></td>` : ""}
+        ${showDetailsAction ? `<td><button class="btn secondary small" data-action="toggle-request-details" data-id="${item.id}" aria-expanded="${Number(state.selectedId) === Number(item.id)}">${icon(Number(state.selectedId) === Number(item.id) ? "close" : "search")}${Number(state.selectedId) === Number(item.id) ? "Ocultar detalhes" : "Ver detalhes"}</button></td>` : ""}
       </tr>`).join("");
   }
 
@@ -594,6 +594,11 @@
       toast("Solicitação disponível em Minhas solicitações.");
     }
     if (action === "select-request") { state.selectedId = Number(target.dataset.id); location.hash = "queue"; if (state.route === "queue") render(); }
+    if (action === "toggle-request-details") {
+      const id = Number(target.dataset.id);
+      state.selectedId = Number(state.selectedId) === id ? null : id;
+      render();
+    }
     if (action === "review-priority") {
       const id = Number(target.dataset.id);
       const priority = document.querySelector("[data-priority-review]").value;
