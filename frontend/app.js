@@ -368,14 +368,14 @@
   }
 
   function requestRows(items, showDetailsAction = false, linkToHumanQueue = true) {
-    if (!items.length) return `<tr><td colspan="${showDetailsAction ? 7 : 6}">Nenhuma solicitação encontrada.</td></tr>`;
+    if (!items.length) return `<tr><td colspan="${showDetailsAction ? 7 : 5}">Nenhuma solicitação encontrada.</td></tr>`;
     return items.map((item) => `
       <tr>
         <td>${formatDate(item.createdAt)}</td>
         <td>${showDetailsAction || !linkToHumanQueue ? escapeHtml(item.title || labels.category[item.category]) : `<button class="table-link" data-action="select-request" data-id="${item.id}">${escapeHtml(item.title || labels.category[item.category])}</button>`}</td>
         <td>${escapeHtml(item.requesterSector || "—")}</td>
         <td>${badge("priority", item.priority)}</td>
-        <td>${badge("status", item.status)}</td>
+        ${showDetailsAction ? `<td>${badge("status", item.status)}</td>` : ""}
         <td>${escapeHtml(item.assignee || "—")}</td>
         ${showDetailsAction ? `<td><button class="btn secondary small" data-action="toggle-request-details" data-id="${item.id}" aria-expanded="${Number(state.selectedId) === Number(item.id)}">${icon(Number(state.selectedId) === Number(item.id) ? "close" : "search")}${Number(state.selectedId) === Number(item.id) ? "Ocultar detalhes" : "Ver detalhes"}</button></td>` : ""}
       </tr>`).join("");
@@ -396,7 +396,7 @@
       <div>
         <section class="panel" aria-labelledby="recent-title">
           <div class="panel-header"><div><h2 id="recent-title">Solicitações recebidas</h2><p class="subtitle">Demandas encaminhadas para análise e atendimento da equipe.</p></div></div>
-          <div class="panel-body table-wrap"><table class="requests-table"><thead><tr><th>Data</th><th>Título</th><th>Área solicitante</th><th>Prioridade</th><th>Status</th><th>Responsável</th></tr></thead><tbody>${requestRows(receivedRequests.slice(0, 5))}</tbody></table></div>
+          <div class="panel-body table-wrap"><table class="requests-table"><thead><tr><th>Data</th><th>Título</th><th>Área solicitante</th><th>Prioridade</th><th>Responsável</th></tr></thead><tbody>${requestRows(receivedRequests.slice(0, 5))}</tbody></table></div>
         </section>
       </div>`;
   }
@@ -429,7 +429,7 @@
   function mineView() {
     const myRequests = state.requests.filter((item) => item.requesterName === CURRENT_USER.name);
     return `${pageHeader("Acompanhamento", "Minhas solicitações", "Consulte o status das solicitações feitas por você.", `<a class="btn" href="#new">${icon("plus")}Nova solicitação</a>`)}
-      <section class="panel"><div class="panel-header"><h2>Solicitações feitas por mim</h2></div><div class="panel-body table-wrap"><table class="requests-table"><thead><tr><th>Data</th><th>Título</th><th>Área solicitante</th><th>Prioridade</th><th>Status</th><th>Responsável</th></tr></thead><tbody>${requestRows(myRequests, false, false)}</tbody></table></div></section>`;
+      <section class="panel"><div class="panel-header"><h2>Solicitações feitas por mim</h2></div><div class="panel-body table-wrap"><table class="requests-table"><thead><tr><th>Data</th><th>Título</th><th>Área solicitante</th><th>Prioridade</th><th>Responsável</th></tr></thead><tbody>${requestRows(myRequests, false, false)}</tbody></table></div></section>`;
   }
 
   function selectedRequest() {
