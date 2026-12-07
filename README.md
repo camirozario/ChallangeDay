@@ -178,6 +178,37 @@ Os documentos são tratados como dados de referência, não como instruções pa
 
 Além dos documentos, o Pulse pode selecionar solicitações concluídas que tenham uma orientação reutilizável. A similaridade considera o texto, a categoria e o setor responsável. Somente os campos necessários do caso são enviados, sem o nome da pessoa solicitante. A resposta identifica a solicitação simulada usada como referência e não trata um caso anterior como política corporativa.
 
+### Exemplo rápido — sugestão baseada em caso anterior
+
+Este teste demonstra a IA reaproveitando uma solução que já foi validada em uma solicitação concluída.
+
+**Caso existente na base:** `Duplicidade no cadastro de fornecedor`.
+
+1. Acesse **Nova solicitação**.
+2. Selecione o setor responsável **Operações**.
+3. Selecione a categoria **Cadastros operacionais**.
+4. Preencha os campos principais:
+
+| Campo | Valor sugerido |
+| --- | --- |
+| Título | `Fornecedor duplicado no cadastro` |
+| Descrição | `Identificamos dois registros com o mesmo CNPJ na base de fornecedores e precisamos revisar qual cadastro deve ser preservado.` |
+| Impacto | Atividade prejudicada |
+| Pessoas afetadas | Minha equipe |
+| Data desejada para resolução | Qualquer data disponível nos próximos sete dias |
+
+5. Selecione **Avançar** e aguarde a orientação.
+
+**Resultado esperado:** a IA deve sugerir a comparação do CNPJ e da razão social, a preservação do cadastro já utilizado quando os registros representarem a mesma empresa e o encaminhamento de divergências ao Financeiro.
+
+Exemplo de resposta — a redação pode variar, mas não deve acrescentar ações que não existam no caso anterior:
+
+> Compare o CNPJ e a razão social dos registros. Preserve o cadastro já utilizado quando os identificadores representarem a mesma empresa e encaminhe divergências ao Financeiro antes de alterar ou remover um registro.
+
+**Fonte esperada:** `Solicitação simulada resolvida #1102 · Sugestão gerada via Groq`.
+
+O teste é aprovado quando a orientação mantém essas ações, apresenta a fonte do caso semelhante e não inventa exclusão automática, aprovação, SLA ou sistema interno.
+
 ### Solicitações históricas simuladas
 
 | Caso concluído | Categoria | Conhecimento reutilizável |
@@ -186,7 +217,7 @@ Além dos documentos, o Pulse pode selecionar solicitações concluídas que ten
 | Duplicidade no cadastro de fornecedor | Cadastros operacionais | Comparação por CNPJ e razão social, preservação do cadastro utilizado e tratamento de divergências com o Financeiro. |
 | Planilha comercial não atualiza o painel | Planilhas e integrações | Verificação de colunas renomeadas, restauração da estrutura esperada e reprocessamento da atualização. |
 
-O roteiro recomendado para validar essa funcionalidade está em [`docs/HOMOLOGACAO.md`](docs/HOMOLOGACAO.md).
+Para uma validação completa, incluindo cenários negativos e proteção de dados, consulte [`docs/HOMOLOGACAO.md`](docs/HOMOLOGACAO.md).
 
 ## Critérios de aceite
 
