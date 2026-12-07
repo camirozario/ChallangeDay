@@ -406,7 +406,7 @@
       <section class="panel">
         <div class="panel-header"><div><h2>Fila de atendimento</h2><p class="subtitle">Selecione um item para consultar detalhes e histórico.</p></div><div class="filters"><label><span class="sr-only">Filtrar prioridade</span><select class="input" data-filter="priority"><option value="all">Todas as prioridades</option>${Object.entries(labels.priority).map(([v,l]) => `<option value="${v}" ${state.filters.priority===v?"selected":""}>${l}</option>`).join("")}</select></label><label><span class="sr-only">Filtrar status</span><select class="input" data-filter="status"><option value="all">Todos os status</option><option value="human_review" ${state.filters.status==="human_review"?"selected":""}>Atendimento humano</option></select></label></div></div>
         <div class="panel-body table-wrap"><table><thead><tr><th>Data</th><th>Solicitação</th><th>Prioridade</th><th>Status</th><th>Responsável</th><th>Ações</th></tr></thead><tbody>${requestRows(filtered, true)}</tbody></table></div>
-      </section>${selected ? detailsMarkup(selected, true) : filtered.length ? `<section class="panel empty-state"><div><span class="empty-icon">${icon("search")}</span><h2>Selecione uma solicitação</h2><p class="subtitle">Use o botão “Ver detalhes” para consultar todas as informações e ações disponíveis.</p></div></section>` : ""}`;
+      </section>${selected ? detailsMarkup(selected, true) : ""}`;
   }
 
   function guidanceView() {
