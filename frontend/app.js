@@ -288,7 +288,7 @@
 
   const navItems = [
     ["dashboard", "home", "Início"], ["queue", "inbox", "Solicitações recebidas"],
-    ["new", "plus", "Nova solicitação"], ["mine", "file", "Minhas solicitações"],
+    ["mine", "file", "Minhas solicitações"],
   ];
 
   function shell(content) {
