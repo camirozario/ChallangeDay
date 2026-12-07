@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "pulse-demo-requests-v2";
+  const STORAGE_KEY = "pulse-demo-requests-v3";
   const CURRENT_USER = { name: "Marina Alves", sector: "Operações", initials: "MA" };
   const routes = new Set(["dashboard", "new", "mine", "queue", "guidance"]);
   const state = {
@@ -120,6 +120,18 @@
   const seedRequests = () => {
     const today = nowIso();
     return [
+      {
+        id: 4, requesterName: "Rafael Costa", requesterSector: "Financeiro", category: "access",
+        description: "A equipe financeira precisa de acesso ao painel de indicadores para o fechamento mensal.",
+        impact: "blocked", impactScore: 2, affectedPeople: "team", affectedScore: 1,
+        urgency: "week", urgencyScore: 1, urgencyJustification: "", priorityScore: 4,
+        calculatedPriority: "medium", criticalIncident: false, priority: "medium",
+        status: "human_review", assignee: "Marina", attachments: [], guidance: null,
+        history: [
+          { id: 5, event: "Solicitação criada pelo setor Financeiro", createdAt: today },
+          { id: 6, event: "Encaminhada para a equipe", createdAt: today },
+        ], createdAt: today, updatedAt: today,
+      },
       {
         id: 1, requesterName: "Marina Alves", requesterSector: "Operações", category: "access",
         description: "Preciso de acesso ao sistema interno para a equipe.", impact: "blocked", impactScore: 2,

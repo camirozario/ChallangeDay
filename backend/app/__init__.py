@@ -81,14 +81,43 @@ def ensure_request_columns():
     db.session.commit()
 
 
+def build_received_demo_request():
+    return Request(
+        requester_name="Rafael Costa",
+        requester_sector="Financeiro",
+        category="access",
+        description=(
+            "A equipe financeira precisa de acesso ao painel de indicadores "
+            "para o fechamento mensal."
+        ),
+        impact="blocked",
+        impact_score=2,
+        affected_people="team",
+        affected_score=1,
+        urgency="week",
+        urgency_score=1,
+        priority_score=4,
+        calculated_priority="medium",
+        priority="medium",
+        status="human_review",
+        assignee="Marina",
+    )
+
+
 def seed_database():
     if Request.query.first():
         legacy = Request.query.filter_by(requester_name="Camilla Rozario").first()
         if legacy:
             legacy.requester_name = "Marina Alves"
-            db.session.commit()
+        if not Request.query.filter_by(requester_name="Rafael Costa").first():
+            demo = build_received_demo_request()
+            demo.events.append(RequestEvent(event="Solicitação criada pelo setor Financeiro"))
+            demo.events.append(RequestEvent(event="Encaminhada para a equipe"))
+            db.session.add(demo)
+        db.session.commit()
         return
     samples = [
+        build_received_demo_request(),
         Request(
             requester_name="Marina Alves",
             requester_sector="Operações",

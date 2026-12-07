@@ -61,6 +61,12 @@ class PulseApiTest(unittest.TestCase):
             self.assertIn(b"orderReceivedRequests", javascript.data)
             self.assertIn(b"wasReceivedByHumanTeam", javascript.data)
             self.assertNotIn(b"window.alert", javascript.data)
+        requests = self.client.get("/api/requests").get_json()
+        received_demo = next(
+            item for item in requests if item["requesterName"] == "Rafael Costa"
+        )
+        self.assertEqual(received_demo["requesterSector"], "Financeiro")
+        self.assertEqual(received_demo["status"], "human_review")
 
     def test_guidance_and_resolution_flow(self):
         item = self.create_request("access")
