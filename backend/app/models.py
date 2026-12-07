@@ -14,6 +14,7 @@ class Request(db.Model):
     requester_name = db.Column(db.String(120), nullable=False)
     requester_sector = db.Column(db.String(120), nullable=False)
     category = db.Column(db.String(120), nullable=False)
+    title = db.Column(db.String(180), nullable=False, default="Solicitação")
     description = db.Column(db.Text, nullable=False)
     impact = db.Column(db.String(20), nullable=True)
     impact_score = db.Column(db.Integer, nullable=False, default=0)
@@ -52,6 +53,7 @@ class Request(db.Model):
             "requesterName": self.requester_name,
             "requesterSector": self.requester_sector,
             "category": self.category,
+            "title": self.title,
             "description": self.description,
             "impact": self.impact,
             "impactScore": self.impact_score,

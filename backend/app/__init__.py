@@ -61,6 +61,7 @@ def ensure_request_columns():
         return
     existing = {column["name"] for column in inspect(db.engine).get_columns("requests")}
     columns = {
+        "title": "VARCHAR(180) NOT NULL DEFAULT 'Solicitação'",
         "impact": "VARCHAR(20)",
         "impact_score": "INTEGER NOT NULL DEFAULT 0",
         "affected_people": "VARCHAR(20)",
@@ -78,6 +79,21 @@ def ensure_request_columns():
     db.session.execute(
         text("UPDATE requests SET calculated_priority = priority WHERE impact IS NULL")
     )
+    db.session.execute(
+        text(
+            """
+            UPDATE requests
+            SET title = CASE
+                WHEN requester_name = 'Rafael Costa' THEN 'Acesso ao painel de indicadores'
+                WHEN category = 'access' THEN 'Acesso ao sistema interno'
+                WHEN category = 'registration' THEN 'Cadastro de pessoa colaboradora'
+                WHEN category = 'spreadsheet' THEN 'Atualização de planilha compartilhada'
+                ELSE 'Solicitação'
+            END
+            WHERE title IS NULL OR title = 'Solicitação'
+            """
+        )
+    )
     db.session.commit()
 
 
@@ -86,6 +102,7 @@ def build_received_demo_request():
         requester_name="Rafael Costa",
         requester_sector="Financeiro",
         category="access",
+        title="Acesso ao painel de indicadores",
         description=(
             "A equipe financeira precisa de acesso ao painel de indicadores "
             "para o fechamento mensal."
@@ -122,6 +139,7 @@ def seed_database():
             requester_name="Marina Alves",
             requester_sector="Operações",
             category="access",
+            title="Acesso ao sistema interno",
             description="Preciso de acesso ao sistema interno para a equipe.",
             impact="blocked",
             impact_score=2,
@@ -140,6 +158,7 @@ def seed_database():
             requester_name="Ana Lima",
             requester_sector="Pessoas",
             category="registration",
+            title="Cadastro de pessoa colaboradora",
             description="Cadastro de uma nova pessoa colaboradora.",
             impact="impaired",
             impact_score=1,
@@ -156,6 +175,7 @@ def seed_database():
             requester_name="Eli Souza",
             requester_sector="Financeiro",
             category="spreadsheet",
+            title="Atualização de planilha compartilhada",
             description="Atualização de uma planilha compartilhada.",
             impact="normal",
             impact_score=0,
