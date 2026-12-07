@@ -418,6 +418,16 @@
       ${humanConfirmationPopup()}`;
   }
 
+  function toggleDesktopSidebar(button) {
+    state.sidebarCollapsed = !state.sidebarCollapsed;
+    const appShell = document.querySelector(".app-shell");
+    appShell?.classList.toggle("sidebar-collapsed", state.sidebarCollapsed);
+    const label = state.sidebarCollapsed ? "Expandir menu" : "Recolher menu";
+    button.setAttribute("aria-label", label);
+    button.setAttribute("aria-expanded", String(!state.sidebarCollapsed));
+    button.setAttribute("title", label);
+  }
+
   function humanConfirmationPopup() {
     if (!state.humanConfirmation) return "";
     return `<div class="confirmation-overlay">
@@ -711,7 +721,7 @@
     const action = target.dataset.action;
     if (action === "open-menu") { state.mobileOpen = true; render(); }
     if (action === "close-menu") { state.mobileOpen = false; render(); }
-    if (action === "toggle-sidebar") { state.sidebarCollapsed = !state.sidebarCollapsed; render(); }
+    if (action === "toggle-sidebar") toggleDesktopSidebar(target);
     if (action === "retry") loadRequests();
     if (action === "confirm-human-request") {
       state.humanConfirmation = null;
