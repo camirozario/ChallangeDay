@@ -44,6 +44,9 @@ class PulseApiTest(unittest.TestCase):
             self.assertEqual(stylesheet.status_code, 200)
         with self.client.get("/app.js") as javascript:
             self.assertEqual(javascript.status_code, 200)
+            self.assertIn(b"Marina Alves", javascript.data)
+            self.assertIn(b"toggle-sidebar", javascript.data)
+            self.assertIn(b"zappts-signature", javascript.data)
 
     def test_guidance_and_resolution_flow(self):
         item = self.create_request("access")

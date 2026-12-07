@@ -56,10 +56,14 @@ def create_app(test_config=None):
 
 def seed_database():
     if Request.query.first():
+        legacy = Request.query.filter_by(requester_name="Camilla Rozario").first()
+        if legacy:
+            legacy.requester_name = "Marina Alves"
+            db.session.commit()
         return
     samples = [
         Request(
-            requester_name="Camilla Rozario",
+            requester_name="Marina Alves",
             requester_sector="Operações",
             category="access",
             description="Preciso de acesso ao sistema interno para a equipe.",

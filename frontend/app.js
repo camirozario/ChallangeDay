@@ -1,7 +1,8 @@
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "pulse-demo-requests-v1";
+  const STORAGE_KEY = "pulse-demo-requests-v2";
+  const CURRENT_USER = { name: "Marina Alves", sector: "Operações", initials: "MA" };
   const routes = new Set(["dashboard", "new", "mine", "queue", "guidance"]);
   const state = {
     route: "dashboard",
@@ -10,6 +11,7 @@
     loading: true,
     error: "",
     mobileOpen: false,
+    sidebarCollapsed: localStorage.getItem("pulse-sidebar-collapsed") === "true",
     usingApi: false,
     filters: { priority: "all", status: "all" },
   };
@@ -33,6 +35,7 @@
     paperclip: "M8 12l6-6a3 3 0 0 1 4 4l-9 9a5 5 0 0 1-7-7L12 2",
     spark: "M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z",
     people: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm13 10v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
+    more: "M5 12h.01M12 12h.01M19 12h.01",
   };
 
   const icon = (name, className = "") =>
@@ -69,7 +72,7 @@
     const today = nowIso();
     return [
       {
-        id: 1, requesterName: "Camilla Rozario", requesterSector: "Operações", category: "access",
+        id: 1, requesterName: "Marina Alves", requesterSector: "Operações", category: "access",
         description: "Preciso de acesso ao sistema interno para a equipe.", priority: "high",
         status: "human_review", assignee: "João", attachments: [], guidance: null,
         history: [
@@ -220,9 +223,10 @@
 
   function shell(content) {
     return `
-      <div class="app-shell">
+      <div class="app-shell ${state.sidebarCollapsed ? "sidebar-collapsed" : ""}">
         ${state.mobileOpen ? '<button class="sidebar-overlay" data-action="close-menu" aria-label="Fechar menu"></button>' : ""}
         <aside class="sidebar ${state.mobileOpen ? "open" : ""}" aria-label="Navegação principal">
+          <button class="btn ghost icon-only sidebar-toggle" data-action="toggle-sidebar" aria-label="${state.sidebarCollapsed ? "Expandir" : "Recolher"} menu lateral" aria-expanded="${!state.sidebarCollapsed}">${icon("more")}</button>
           <a class="brand" href="#dashboard" aria-label="Pulse — página inicial">
             <span class="brand-mark">${icon("pulse")}</span>
             <span class="brand-copy"><strong>Pulse</strong><small>Talent Flow · Zappts</small></span>
@@ -231,12 +235,15 @@
             <span class="nav-label">Operação</span>
             ${navItems.map(([route, iconName, label]) => `
               <a class="nav-link ${state.route === route ? "active" : ""}" href="#${route}" ${state.route === route ? 'aria-current="page"' : ""}>
-                ${icon(iconName)}<span>${label}</span>
+                ${icon(iconName)}<span class="nav-text">${label}</span>
               </a>`).join("")}
           </nav>
           <div class="sidebar-footer">
-            <strong>Base demonstrativa</strong><br>
-            Sem autenticação · preparada para LLM
+            <div class="sidebar-footer-copy"><strong>Base demonstrativa</strong><br>Sem autenticação · preparada para LLM</div>
+            <div class="zappts-signature" aria-label="Zappts">
+              <span class="zappts-logo-frame"><img src="https://theagent.bz/vendors/api/media/file/patch-rx1147-precos-20261031T154913Z-zappts-8b43a0631d323d91.png?prefix=vendors%2Fsite" alt="" referrerpolicy="no-referrer"></span>
+              <span class="zappts-wordmark">zappts</span>
+            </div>
           </div>
         </aside>
         <div class="main-shell">
@@ -246,7 +253,10 @@
               <span class="connection-dot ${state.usingApi ? "" : "local"}"></span>
               ${state.usingApi ? "API local conectada" : "Modo demonstração"}
             </div>
-            <span class="avatar" aria-label="Perfil demonstrativo de Camilla">CR</span>
+            <div class="user-summary" aria-label="Usuária demonstrativa: ${CURRENT_USER.name}, área ${CURRENT_USER.sector}">
+              <span class="avatar">${CURRENT_USER.initials}</span>
+              <span class="user-copy"><strong>${CURRENT_USER.name}</strong><small>${CURRENT_USER.sector}</small></span>
+            </div>
           </header>
           <main id="main-content" class="page" tabindex="-1">${content}</main>
         </div>
@@ -276,14 +286,15 @@
       waiting: state.requests.filter((item) => item.status === "open").length,
       resolved: state.requests.filter((item) => item.status === "resolved").length,
     };
-    return `${pageHeader("Visão geral", "Olá, Camilla!", "Acompanhe as solicitações e o andamento da operação.", `<a class="btn" href="#new">${icon("plus")}Nova solicitação</a>`)}
+    const actionable = state.requests.filter((item) => item.status !== "resolved");
+    return `${pageHeader("Visão geral", `Olá, ${CURRENT_USER.name.split(" ")[0]}!`, "Acompanhe suas solicitações que ainda precisam de resolução.", `<a class="btn" href="#new">${icon("plus")}Nova solicitação</a>`)}
       <section class="grid stats" aria-label="Indicadores da operação">
-        ${[[counts.received,"Recebidas"],[counts.progress,"Em andamento"],[counts.waiting,"Aguardando"],[counts.resolved,"Concluídas"]].map(([value,label]) => `<article class="panel stat"><strong class="stat-value">${value}</strong><span class="stat-label">${label}</span></article>`).join("")}
+        ${[[counts.received,"Recebidas"],[counts.progress,"Atrasadas"],[counts.waiting,"Aguardando"],[counts.resolved,"Concluídas"]].map(([value,label]) => `<article class="panel stat"><strong class="stat-value">${value}</strong><span class="stat-label">${label}</span></article>`).join("")}
       </section>
       <div class="grid content-grid">
         <section class="panel" aria-labelledby="recent-title">
-          <div class="panel-header"><div><h2 id="recent-title">Solicitações recentes</h2><p class="subtitle">Atualizações mais recentes do Pulse.</p></div></div>
-          <div class="panel-body table-wrap"><table><thead><tr><th>Data</th><th>Solicitação</th><th>Prioridade</th><th>Status</th><th>Responsável</th></tr></thead><tbody>${requestRows(state.requests.slice(0, 5))}</tbody></table></div>
+          <div class="panel-header"><div><h2 id="recent-title">Minhas solicitações para resolver</h2><p class="subtitle">Demandas abertas, aguardando orientação ou atendimento.</p></div></div>
+          <div class="panel-body table-wrap"><table><thead><tr><th>Data</th><th>Solicitação</th><th>Prioridade</th><th>Status</th><th>Responsável</th></tr></thead><tbody>${requestRows(actionable.slice(0, 5))}</tbody></table></div>
         </section>
         <aside class="panel guidance-card">
           <p class="eyebrow">Fluxo Pulse</p><h2>Conhecimento antes da fila</h2>
@@ -300,8 +311,8 @@
         <form id="request-form" class="panel-body" novalidate>
           <div id="form-message" tabindex="-1"></div>
           <div class="form-grid">
-            <div class="field"><label for="requesterName">Nome do solicitante <span class="required">*</span></label><input class="input" id="requesterName" name="requesterName" value="Camilla Rozario" autocomplete="name" required></div>
-            <div class="field"><label for="requesterSector">Setor <span class="required">*</span></label><select class="input" id="requesterSector" name="requesterSector" required><option value="">Selecione</option><option selected>Operações</option><option>Pessoas</option><option>Financeiro</option><option>Tecnologia</option><option>Comercial</option></select></div>
+            <div class="field"><label for="requesterName">Nome do solicitante</label><input class="input predefined" id="requesterName" name="requesterName" value="${CURRENT_USER.name}" readonly aria-readonly="true"><span class="field-help">Preenchido pelo perfil da pessoa.</span></div>
+            <div class="field"><label for="requesterSector">Área</label><input class="input predefined" id="requesterSector" name="requesterSector" value="${CURRENT_USER.sector}" readonly aria-readonly="true"><span class="field-help">Preenchida pelo perfil da pessoa.</span></div>
             <div class="field"><label for="category">Categoria <span class="required">*</span></label><select class="input" id="category" name="category" required><option value="">Selecione</option>${Object.entries(labels.category).map(([value,label]) => `<option value="${value}">${label}</option>`).join("")}</select></div>
             <div class="field"><label for="priority">Prioridade</label><select class="input" id="priority" name="priority"><option value="low">Baixa</option><option value="medium" selected>Média</option><option value="high">Alta</option></select></div>
             <div class="field full"><label for="description">Descrição da solicitação <span class="required">*</span></label><textarea class="input" id="description" name="description" maxlength="500" placeholder="Conte o que você precisa, incluindo contexto e resultado esperado." required></textarea><div class="field-help"><span>Não inclua senhas ou dados sensíveis.</span><span id="description-count">0 / 500</span></div></div>
@@ -324,7 +335,7 @@
   function detailsMarkup(item) {
     if (!item) return `<div class="empty-state"><div><span class="empty-icon">${icon("inbox")}</span><h2>Nenhuma solicitação</h2><p class="subtitle">As solicitações encaminhadas para a equipe aparecerão aqui.</p></div></div>`;
     return `<div class="grid details-grid">
-      <article class="panel detail-card"><h3>Detalhes da solicitação</h3><dl class="detail-list"><dt>Solicitante</dt><dd>${escapeHtml(item.requesterName)}</dd><dt>Setor</dt><dd>${escapeHtml(item.requesterSector)}</dd><dt>Categoria</dt><dd>${escapeHtml(labels.category[item.category] || item.category)}</dd><dt>Descrição</dt><dd>${escapeHtml(item.description)}</dd><dt>Prioridade</dt><dd>${badge("priority", item.priority)}</dd><dt>Status</dt><dd>${badge("status", item.status)}</dd></dl></article>
+      <article class="panel detail-card"><h3>Detalhes da solicitação</h3><dl class="detail-list"><dt>Solicitante</dt><dd>${escapeHtml(item.requesterName)}</dd><dt>Área</dt><dd>${escapeHtml(item.requesterSector)}</dd><dt>Categoria</dt><dd>${escapeHtml(labels.category[item.category] || item.category)}</dd><dt>Descrição</dt><dd>${escapeHtml(item.description)}</dd><dt>Prioridade</dt><dd>${badge("priority", item.priority)}</dd><dt>Status</dt><dd>${badge("status", item.status)}</dd></dl></article>
       <article class="panel detail-card"><h3>Histórico</h3><ol class="timeline">${(item.history || []).map((entry) => `<li>${escapeHtml(entry.event)}<time datetime="${escapeHtml(entry.createdAt)}">${formatDate(entry.createdAt, true)}</time></li>`).join("")}</ol></article>
     </div>`;
   }
@@ -480,6 +491,11 @@
     const action = target.dataset.action;
     if (action === "open-menu") { state.mobileOpen = true; render(); }
     if (action === "close-menu") { state.mobileOpen = false; render(); }
+    if (action === "toggle-sidebar") {
+      state.sidebarCollapsed = !state.sidebarCollapsed;
+      localStorage.setItem("pulse-sidebar-collapsed", String(state.sidebarCollapsed));
+      render();
+    }
     if (action === "retry") loadRequests();
     if (action === "select-request") { state.selectedId = Number(target.dataset.id); location.hash = "queue"; if (state.route === "queue") render(); }
     if (action === "resolve" || action === "escalate") {
