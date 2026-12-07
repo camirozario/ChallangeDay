@@ -11,6 +11,7 @@
     loading: true,
     error: "",
     mobileOpen: false,
+    humanConfirmation: null,
     usingApi: false,
     filters: { priority: "all", status: "all" },
   };
@@ -300,7 +301,19 @@
           </header>
           <main id="main-content" class="page" tabindex="-1">${content}</main>
         </div>
-      </div>`;
+      </div>
+      ${humanConfirmationPopup()}`;
+  }
+
+  function humanConfirmationPopup() {
+    if (!state.humanConfirmation) return "";
+    return `<div class="confirmation-overlay">
+      <section class="panel confirmation-dialog" role="dialog" aria-modal="true" aria-labelledby="human-confirmation-title" tabindex="-1">
+        <span class="success-mark">${icon("check")}</span>
+        <div><p class="eyebrow">Atendimento humano</p><h2 id="human-confirmation-title">Solicitação enviada</h2><p class="subtitle">A equipe responsável recebeu sua solicitação. Você pode acompanhar o andamento em Minhas solicitações.</p></div>
+        <button class="btn" data-action="confirm-human-request">Ir para minhas solicitações</button>
+      </section>
+    </div>`;
   }
 
   function pageHeader(eyebrow, title, subtitle, action = "") {
@@ -426,6 +439,7 @@
     document.getElementById("app").innerHTML = shell(content);
     document.getElementById("app").setAttribute("aria-busy", String(state.loading));
     bindPageEvents();
+    document.querySelector(".confirmation-dialog")?.focus();
   }
 
   function toast(message, tone = "success") {
@@ -555,9 +569,8 @@
         location.hash = "guidance";
         toast("Orientação encontrada com sucesso.");
       } else {
-        window.alert("Solicitação enviada para atendimento humano.");
-        location.hash = "mine";
-        toast("Solicitação encaminhada para atendimento humano.");
+        state.humanConfirmation = guided.id;
+        render();
       }
     } catch (error) {
       submit.disabled = false;
@@ -574,6 +587,12 @@
     if (action === "open-menu") { state.mobileOpen = true; render(); }
     if (action === "close-menu") { state.mobileOpen = false; render(); }
     if (action === "retry") loadRequests();
+    if (action === "confirm-human-request") {
+      state.humanConfirmation = null;
+      location.hash = "mine";
+      if (state.route === "mine") render();
+      toast("Solicitação disponível em Minhas solicitações.");
+    }
     if (action === "select-request") { state.selectedId = Number(target.dataset.id); location.hash = "queue"; if (state.route === "queue") render(); }
     if (action === "review-priority") {
       const id = Number(target.dataset.id);
@@ -589,9 +608,13 @@
         const id = Number(target.dataset.id);
         await (action === "resolve" ? Api.resolve(id) : Api.escalate(id));
         state.requests = await Api.list();
-        if (action === "escalate") window.alert("Solicitação enviada para atendimento humano.");
-        location.hash = "mine";
-        toast(action === "resolve" ? "Demanda encerrada com sucesso." : "Atendimento humano solicitado.");
+        if (action === "escalate") {
+          state.humanConfirmation = id;
+          render();
+        } else {
+          location.hash = "mine";
+          toast("Demanda encerrada com sucesso.");
+        }
       } catch (error) { target.disabled = false; toast(error.message, "error"); }
     }
   });

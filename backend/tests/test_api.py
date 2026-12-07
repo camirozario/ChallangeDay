@@ -53,7 +53,9 @@ class PulseApiTest(unittest.TestCase):
             self.assertNotIn(b"toggle-sidebar", javascript.data)
             self.assertIn(b"zappts-signature", javascript.data)
             self.assertIn(b"myRequests", javascript.data)
-            self.assertIn(b"window.alert", javascript.data)
+            self.assertIn(b"confirmation-dialog", javascript.data)
+            self.assertIn(b"confirm-human-request", javascript.data)
+            self.assertNotIn(b"window.alert", javascript.data)
 
     def test_guidance_and_resolution_flow(self):
         item = self.create_request("access")
