@@ -162,6 +162,22 @@ def upload_attachment(item_id):
     return attachment.to_dict(), 201
 
 
+@api.delete("/requests/<int:item_id>/attachments/<int:attachment_id>")
+def delete_attachment(item_id, attachment_id):
+    item = db.get_or_404(Request, item_id)
+    attachment = db.get_or_404(Attachment, attachment_id)
+    if attachment.request_id != item.id:
+        return {"error": "Anexo não pertence à solicitação"}, 404
+
+    attachment_name = attachment.original_name
+    stored_file = Path(current_app.config["UPLOAD_FOLDER"]) / attachment.storage_name
+    db.session.delete(attachment)
+    add_event(item, f"Anexo removido: {attachment_name}")
+    db.session.commit()
+    stored_file.unlink(missing_ok=True)
+    return "", 204
+
+
 @api.post("/requests/<int:item_id>/guidance")
 def request_guidance(item_id):
     item = db.get_or_404(Request, item_id)

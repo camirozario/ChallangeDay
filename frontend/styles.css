@@ -265,6 +265,8 @@ textarea.input { min-height: 132px; resize: vertical; line-height: 1.55; }
 .upload-zone input { position: absolute; opacity: 0; pointer-events: none; }
 .file-list { display: grid; gap: 8px; margin-top: 10px; }
 .file-item { padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,.035); font-size: 12px; }
+.file-item > span { min-width: 0; overflow-wrap: anywhere; }
+.file-size { margin-left: 6px; color: var(--muted); white-space: nowrap; }
 .form-actions { margin-top: 22px; padding-top: 18px; display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--line); }
 
 .notice { padding: 13px 15px; display: flex; align-items: flex-start; gap: 10px; border: 1px solid var(--border); border-radius: 11px; color: var(--muted); background: rgba(255,255,255,.04); font-size: 13px; line-height: 1.45; }

@@ -13,6 +13,7 @@
     mobileOpen: false,
     humanConfirmation: null,
     usingApi: false,
+    pendingFiles: [],
     filters: { priority: "all", status: "all" },
   };
 
@@ -209,6 +210,19 @@
       this.write(items);
       return items[index];
     },
+    async deleteAttachment(requestId, attachmentId) {
+      const items = this.read();
+      const index = items.findIndex((entry) => Number(entry.id) === Number(requestId));
+      if (index < 0) throw new Error("Solicitação não encontrada");
+      const attachment = (items[index].attachments || []).find((entry) => Number(entry.id) === Number(attachmentId));
+      items[index].attachments = (items[index].attachments || []).filter((entry) => Number(entry.id) !== Number(attachmentId));
+      items[index].updatedAt = nowIso();
+      items[index].history = [...(items[index].history || []), {
+        id: Date.now(), event: `Anexo removido: ${attachment?.name || "arquivo"}`, createdAt: items[index].updatedAt,
+      }];
+      this.write(items);
+      return items[index];
+    },
     async guidance(id) {
       const item = this.read().find((entry) => Number(entry.id) === Number(id));
       if (!item) throw new Error("Solicitação não encontrada");
@@ -277,6 +291,11 @@
       return state.usingApi
         ? this.request(`/requests/${id}/escalate`, { method: "POST" })
         : LocalStore.patch(id, { status: "human_review" }, "Atendimento humano solicitado");
+    },
+    async deleteAttachment(requestId, attachmentId) {
+      return state.usingApi
+        ? this.request(`/requests/${requestId}/attachments/${attachmentId}`, { method: "DELETE" })
+        : LocalStore.deleteAttachment(requestId, attachmentId);
     },
   };
 
@@ -420,7 +439,7 @@
   function detailsMarkup(item, allowPriorityReview = false) {
     if (!item) return `<div class="empty-state"><div><span class="empty-icon">${icon("inbox")}</span><h2>Nenhuma solicitação</h2><p class="subtitle">As solicitações encaminhadas para a equipe aparecerão aqui.</p></div></div>`;
     const attachments = item.attachments?.length
-      ? item.attachments.map((attachment) => `<div class="file-item"><span>${icon("paperclip")} ${escapeHtml(attachment.name)}</span><span>${Math.ceil((attachment.size || 0) / 1024)} KB</span></div>`).join("")
+      ? item.attachments.map((attachment) => `<div class="file-item"><span>${icon("paperclip")} ${escapeHtml(attachment.name)} <span class="file-size">${Math.ceil((attachment.size || 0) / 1024)} KB</span></span><button class="btn ghost small" type="button" data-action="delete-attachment" data-request-id="${item.id}" data-attachment-id="${attachment.id}" aria-label="Excluir o arquivo ${escapeHtml(attachment.name)}">${icon("close")}Excluir</button></div>`).join("")
       : `<p class="subtitle">Nenhum anexo nesta solicitação.</p>`;
     return `<div class="grid details-grid">
       <article class="panel detail-card"><h3>Detalhes da solicitação</h3><dl class="detail-list"><dt>Título</dt><dd>${escapeHtml(item.title || "—")}</dd><dt>Solicitante</dt><dd>${escapeHtml(item.requesterName)}</dd><dt>Área</dt><dd>${escapeHtml(item.requesterSector)}</dd><dt>Categoria</dt><dd>${escapeHtml(labels.category[item.category] || item.category)}</dd><dt>Descrição</dt><dd>${escapeHtml(item.description)}</dd><dt>Impacto</dt><dd>${escapeHtml(labels.impact[item.impact] || "—")} (${item.impactScore ?? 0} pontos)</dd><dt>Pessoas afetadas</dt><dd>${escapeHtml(labels.affectedPeople[item.affectedPeople] || "—")} (${item.affectedScore ?? 0} pontos)</dd><dt>Urgência</dt><dd>${escapeHtml(labels.urgency[item.urgency] || "—")} (${item.urgencyScore ?? 0} pontos)</dd>${item.urgencyJustification ? `<dt>Justificativa</dt><dd>${escapeHtml(item.urgencyJustification)}</dd>` : ""}<dt>Incidente crítico</dt><dd>${item.criticalIncident ? "Sim" : "Não"}</dd><dt>Pontuação total</dt><dd>${item.priorityScore ?? "—"}</dd><dt>Prioridade calculada</dt><dd>${badge("priority", item.calculatedPriority || item.priority)}</dd><dt>Prioridade atual</dt><dd>${badge("priority", item.priority)}</dd><dt>Status</dt><dd>${badge("status", item.status)}</dd></dl><h3>Anexos</h3><div class="file-list">${attachments}</div>${allowPriorityReview ? `<div class="field"><label for="priority-review-${item.id}">Revisar prioridade</label><select class="input" id="priority-review-${item.id}" data-priority-review><option value="low" ${item.priority === "low" ? "selected" : ""}>Baixa</option><option value="medium" ${item.priority === "medium" ? "selected" : ""}>Média</option><option value="high" ${item.priority === "high" ? "selected" : ""}>Alta</option></select><div class="button-row"><button class="btn secondary" data-action="review-priority" data-id="${item.id}">Salvar prioridade revisada</button><button class="btn" data-action="resolve" data-id="${item.id}">${icon("check")}Marcar como resolvida</button></div></div>` : ""}</article>
@@ -498,6 +517,7 @@
 
   function navigate(route) {
     const normalized = routes.has(route) ? route : "dashboard";
+    if (state.route === "new" && normalized !== "new") state.pendingFiles = [];
     state.route = normalized;
     state.mobileOpen = false;
     render();
@@ -509,7 +529,10 @@
       document.getElementById("description-count").textContent = `${description.value.length} / 500`;
     });
     const input = document.getElementById("attachments");
-    if (input) input.addEventListener("change", () => renderFiles(input.files));
+    if (input) input.addEventListener("change", () => {
+      state.pendingFiles = Array.from(input.files || []);
+      renderFiles();
+    });
     const upload = document.querySelector(".upload-zone");
     if (upload) {
       upload.addEventListener("keydown", (event) => {
@@ -550,9 +573,10 @@
     priority.value = calculatePriority(readPriorityValues()).calculatedPriority;
   }
 
-  function renderFiles(files) {
+  function renderFiles() {
     const list = document.getElementById("file-list");
-    list.innerHTML = Array.from(files).map((file) => `<div class="file-item"><span>${icon("paperclip")} ${escapeHtml(file.name)}</span><span>${Math.ceil(file.size / 1024)} KB</span></div>`).join("");
+    if (!list) return;
+    list.innerHTML = state.pendingFiles.map((file, index) => `<div class="file-item"><span>${icon("paperclip")} ${escapeHtml(file.name)} <span class="file-size">${Math.ceil(file.size / 1024)} KB</span></span><button class="btn ghost small" type="button" data-action="remove-pending-file" data-index="${index}" aria-label="Remover o arquivo ${escapeHtml(file.name)}">${icon("close")}Remover</button></div>`).join("");
   }
 
   async function submitRequest(event) {
@@ -583,7 +607,7 @@
       message.focus();
       return;
     }
-    const files = Array.from(document.getElementById("attachments").files || []);
+    const files = [...state.pendingFiles];
     if (files.some((file) => file.size > 10 * 1024 * 1024)) {
       message.innerHTML = `<div class="notice error" style="margin-bottom:18px">${icon("alert")}<span>Cada arquivo deve ter no máximo 10 MB.</span></div>`;
       message.focus();
@@ -629,6 +653,22 @@
       const id = Number(target.dataset.id);
       state.selectedId = Number(state.selectedId) === id ? null : id;
       render();
+    }
+    if (action === "remove-pending-file") {
+      state.pendingFiles.splice(Number(target.dataset.index), 1);
+      renderFiles();
+    }
+    if (action === "delete-attachment") {
+      target.disabled = true;
+      try {
+        await Api.deleteAttachment(Number(target.dataset.requestId), Number(target.dataset.attachmentId));
+        state.requests = await Api.list();
+        render();
+        toast("Anexo excluído com sucesso.");
+      } catch (error) {
+        target.disabled = false;
+        toast(error.message, "error");
+      }
     }
     if (action === "review-priority") {
       const id = Number(target.dataset.id);

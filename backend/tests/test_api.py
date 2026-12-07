@@ -123,7 +123,7 @@ class PulseApiTest(unittest.TestCase):
         self.assertEqual(payload["status"], "resolved")
         self.assertEqual(payload["history"][-1]["event"], "Demanda resolvida e encerrada")
 
-    def test_attachment_upload(self):
+    def test_attachment_upload_and_delete(self):
         item = self.create_request()
         response = self.client.post(
             f"/api/requests/{item['id']}/attachments",
@@ -132,6 +132,14 @@ class PulseApiTest(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.get_json()["name"], "briefing.txt")
+        attachment_id = response.get_json()["id"]
+        deleted = self.client.delete(
+            f"/api/requests/{item['id']}/attachments/{attachment_id}"
+        )
+        self.assertEqual(deleted.status_code, 204)
+        updated = self.client.get(f"/api/requests/{item['id']}").get_json()
+        self.assertEqual(updated["attachments"], [])
+        self.assertEqual(updated["history"][-1]["event"], "Anexo removido: briefing.txt")
 
     def test_required_fields(self):
         response = self.client.post("/api/requests", json={"requesterName": ""})
