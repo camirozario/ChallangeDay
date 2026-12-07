@@ -334,13 +334,35 @@
     async guidance(id) {
       const item = this.read().find((entry) => Number(entry.id) === Number(id));
       if (!item) throw new Error("Solicitação não encontrada");
+      let generatedGuidance = null;
+      try {
+        const response = await fetch("/api/guidance", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(item),
+        });
+        if (response.ok) generatedGuidance = await response.json();
+      } catch (_) { /* Mantém o fallback local quando o serviço estiver indisponível. */ }
+      if (generatedGuidance?.found) {
+        return this.patch(id, {
+          status: "guidance_found",
+          guidance: {
+            title: generatedGuidance.title,
+            body: generatedGuidance.body,
+            source: generatedGuidance.source,
+          },
+        }, "Orientação contextual encontrada");
+      }
+      if (generatedGuidance && !generatedGuidance.found) {
+        return this.patch(id, { status: "human_review" }, "Encaminhada para atendimento humano");
+      }
       if (item.category === "access") {
         return this.patch(id, {
           status: "guidance_found",
           guidance: {
             title: "Como solicitar acesso a um sistema interno",
             body: "1. Identifique o sistema e o perfil de acesso necessário.\n2. Registre a justificativa e a aprovação da liderança.\n3. Encaminhe a solicitação para a equipe responsável.\n4. Aguarde a confirmação antes de compartilhar credenciais.",
-            source: "Base demonstrativa do Pulse — substitua pelo conector de conhecimento",
+            source: "Base demonstrativa do Pulse (fallback)",
           },
         }, "Orientação encontrada");
       }

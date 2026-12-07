@@ -1,13 +1,18 @@
 import io
+import json
+import os
 import tempfile
 import unittest
 from datetime import date, timedelta
+from unittest import mock
 
 from app import create_app
 
 
 class PulseApiTest(unittest.TestCase):
     def setUp(self):
+        self.environment = mock.patch.dict(os.environ, {"GROQ_API_KEY": ""})
+        self.environment.start()
         self.uploads = tempfile.TemporaryDirectory()
         self.app = create_app(
             {
@@ -20,6 +25,7 @@ class PulseApiTest(unittest.TestCase):
 
     def tearDown(self):
         self.uploads.cleanup()
+        self.environment.stop()
 
     def create_request(self, category="access", **changes):
         payload = {
@@ -86,6 +92,46 @@ class PulseApiTest(unittest.TestCase):
         self.assertEqual(guidance.get_json()["status"], "guidance_found")
         resolved = self.client.post(f"/api/requests/{item['id']}/resolve")
         self.assertEqual(resolved.get_json()["status"], "resolved")
+
+    def test_groq_generates_contextual_guidance(self):
+        item = self.create_request(
+            "access",
+            title="Acesso ao painel financeiro",
+            description="Preciso consultar o fechamento mensal sem permissão de edição.",
+        )
+        generated = {
+            "title": "Acesso de leitura ao painel financeiro",
+            "summary": "A solicitação deve especificar acesso somente para consulta.",
+            "steps": [
+                "Confirme o nome do painel e solicite o perfil somente leitura.",
+                "Encaminhe a justificativa para Tecnologia sem incluir credenciais.",
+            ],
+            "needs_human_review": False,
+        }
+        api_response = {
+            "choices": [{"message": {"content": json.dumps(generated)}}]
+        }
+        response_context = mock.MagicMock()
+        response_context.__enter__.return_value.read.return_value = json.dumps(
+            api_response
+        ).encode("utf-8")
+
+        with mock.patch.dict(os.environ, {"GROQ_API_KEY": "test-key"}), mock.patch(
+            "app.services.guidance.urlopen", return_value=response_context
+        ) as mocked_urlopen:
+            response = self.client.post(f"/api/requests/{item['id']}/guidance")
+
+        payload = response.get_json()
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(payload["status"], "guidance_found")
+        self.assertEqual(payload["guidance"]["title"], generated["title"])
+        self.assertIn("perfil somente leitura", payload["guidance"]["body"])
+        self.assertIn("Groq", payload["guidance"]["source"])
+        sent_request = mocked_urlopen.call_args.args[0]
+        sent_payload = json.loads(sent_request.data.decode("utf-8"))
+        prompt = sent_payload["messages"][1]["content"]
+        self.assertIn("Acesso ao painel financeiro", prompt)
+        self.assertIn("Tecnologia", prompt)
 
     def test_human_review_flow(self):
         item = self.create_request("other")
