@@ -52,6 +52,8 @@ class PulseApiTest(unittest.TestCase):
             self.assertIn(b"mobile-menu", javascript.data)
             self.assertNotIn(b"toggle-sidebar", javascript.data)
             self.assertIn(b"zappts-signature", javascript.data)
+            self.assertIn(b"myRequests", javascript.data)
+            self.assertIn(b"window.alert", javascript.data)
 
     def test_guidance_and_resolution_flow(self):
         item = self.create_request("access")
@@ -66,6 +68,7 @@ class PulseApiTest(unittest.TestCase):
         response = self.client.post(f"/api/requests/{item['id']}/guidance")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.get_json()["status"], "human_review")
+        self.assertEqual(response.get_json()["requesterName"], "Pessoa Teste")
 
     def test_system_priority_ranges_and_critical_override(self):
         low = self.create_request()

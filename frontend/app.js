@@ -307,12 +307,12 @@
     return `<header class="page-header"><div><p class="eyebrow">${eyebrow}</p><h1>${title}</h1><p class="subtitle">${subtitle}</p></div>${action}</header>`;
   }
 
-  function requestRows(items, showDetailsAction = false) {
+  function requestRows(items, showDetailsAction = false, linkToHumanQueue = true) {
     if (!items.length) return `<tr><td colspan="${showDetailsAction ? 6 : 5}">Nenhuma solicitação encontrada.</td></tr>`;
     return items.map((item) => `
       <tr>
         <td>${formatDate(item.createdAt)}</td>
-        <td>${showDetailsAction ? escapeHtml(labels.category[item.category] || item.description) : `<button class="table-link" data-action="select-request" data-id="${item.id}">${escapeHtml(labels.category[item.category] || item.description)}</button>`}</td>
+        <td>${showDetailsAction || !linkToHumanQueue ? escapeHtml(labels.category[item.category] || item.description) : `<button class="table-link" data-action="select-request" data-id="${item.id}">${escapeHtml(labels.category[item.category] || item.description)}</button>`}</td>
         <td>${badge("priority", item.priority)}</td>
         <td>${badge("status", item.status)}</td>
         <td>${escapeHtml(item.assignee || "—")}</td>
@@ -365,8 +365,9 @@
   }
 
   function mineView() {
-    return `${pageHeader("Acompanhamento", "Minhas solicitações", "Consulte o status e abra os detalhes de cada demanda.", `<a class="btn" href="#new">${icon("plus")}Nova solicitação</a>`)}
-      <section class="panel"><div class="panel-header"><h2>Todos os registros</h2></div><div class="panel-body table-wrap"><table><thead><tr><th>Data</th><th>Solicitação</th><th>Prioridade</th><th>Status</th><th>Responsável</th></tr></thead><tbody>${requestRows(state.requests)}</tbody></table></div></section>`;
+    const myRequests = state.requests.filter((item) => item.requesterName === CURRENT_USER.name);
+    return `${pageHeader("Acompanhamento", "Minhas solicitações", "Consulte o status das solicitações feitas por você.", `<a class="btn" href="#new">${icon("plus")}Nova solicitação</a>`)}
+      <section class="panel"><div class="panel-header"><h2>Solicitações feitas por mim</h2></div><div class="panel-body table-wrap"><table><thead><tr><th>Data</th><th>Solicitação</th><th>Prioridade</th><th>Status</th><th>Responsável</th></tr></thead><tbody>${requestRows(myRequests, false, false)}</tbody></table></div></section>`;
   }
 
   function selectedRequest() {
@@ -554,7 +555,8 @@
         location.hash = "guidance";
         toast("Orientação encontrada com sucesso.");
       } else {
-        location.hash = "queue";
+        window.alert("Solicitação enviada para atendimento humano.");
+        location.hash = "mine";
         toast("Solicitação encaminhada para atendimento humano.");
       }
     } catch (error) {
@@ -587,7 +589,8 @@
         const id = Number(target.dataset.id);
         await (action === "resolve" ? Api.resolve(id) : Api.escalate(id));
         state.requests = await Api.list();
-        location.hash = action === "resolve" ? "mine" : "queue";
+        if (action === "escalate") window.alert("Solicitação enviada para atendimento humano.");
+        location.hash = "mine";
         toast(action === "resolve" ? "Demanda encerrada com sucesso." : "Atendimento humano solicitado.");
       } catch (error) { target.disabled = false; toast(error.message, "error"); }
     }
