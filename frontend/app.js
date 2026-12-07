@@ -414,7 +414,7 @@
           <button class="btn ghost icon-only sidebar-toggle" type="button" data-action="toggle-sidebar" aria-label="${state.sidebarCollapsed ? "Expandir menu" : "Recolher menu"}" aria-expanded="${!state.sidebarCollapsed}" title="${state.sidebarCollapsed ? "Expandir menu" : "Recolher menu"}">${icon("arrow")}</button>
           <a class="brand" href="#dashboard" aria-label="Pulse — página inicial">
             <span class="brand-mark">${icon("pulse")}</span>
-            <span class="brand-copy"><strong>Pulse</strong><small>Talent Flow · Zappts</small></span>
+            <span class="brand-copy"><strong>Pulse</strong></span>
           </a>
           <nav class="nav">
             <span class="nav-label">Operação</span>
