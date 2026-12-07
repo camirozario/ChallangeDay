@@ -1,2 +1,8 @@
 .vercel
 .env*
+.venv/
+__pycache__/
+*.py[cod]
+backend/instance/*.db
+backend/uploads/*
+!backend/uploads/.gitkeep

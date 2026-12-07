@@ -1,0 +1,505 @@
+(() => {
+  "use strict";
+
+  const STORAGE_KEY = "pulse-demo-requests-v1";
+  const routes = new Set(["dashboard", "new", "mine", "queue", "guidance"]);
+  const state = {
+    route: "dashboard",
+    requests: [],
+    selectedId: null,
+    loading: true,
+    error: "",
+    mobileOpen: false,
+    usingApi: false,
+    filters: { priority: "all", status: "all" },
+  };
+
+  const iconPaths = {
+    pulse: "M3 12h4l2.5-7 5 14 2.5-7H21",
+    home: "M3 11l9-8 9 8v10h-6v-6H9v6H3Z",
+    plus: "M12 5v14M5 12h14",
+    file: "M5 2h9l5 5v15H5ZM14 2v6h5M8 12h8M8 16h6",
+    inbox: "M4 4h16v16H4ZM4 14h5l2 3h2l2-3h5",
+    menu: "M4 6h16M4 12h16M4 18h16",
+    close: "M6 6l12 12M18 6 6 18",
+    search: "M21 21l-5-5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0",
+    check: "M5 12l4 4L19 6",
+    alert: "M12 3 22 21H2ZM12 9v5M12 17h.01",
+    upload: "M12 16V3m-5 5 5-5 5 5M3 16v5h18v-5",
+    user: "M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z",
+    clock: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 7v5l3 2",
+    arrow: "M5 12h14m-6-6 6 6-6 6",
+    database: "M4 6c0 2 16 2 16 0S4 4 4 6Zm0 0v6c0 2 16 2 16 0V6m-16 6v6c0 2 16 2 16 0v-6",
+    paperclip: "M8 12l6-6a3 3 0 0 1 4 4l-9 9a5 5 0 0 1-7-7L12 2",
+    spark: "M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z",
+    people: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm13 10v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
+  };
+
+  const icon = (name, className = "") =>
+    `<svg class="icon ${className}" viewBox="0 0 24 24" aria-hidden="true"><path d="${iconPaths[name] || iconPaths.pulse}"></path></svg>`;
+
+  const escapeHtml = (value) =>
+    String(value ?? "").replace(/[&<>"']/g, (character) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    })[character]);
+
+  const nowIso = () => new Date().toISOString();
+  const formatDate = (value, includeTime = false) => {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "—";
+    return new Intl.DateTimeFormat("pt-BR", {
+      day: "2-digit", month: "2-digit", year: includeTime ? "numeric" : undefined,
+      hour: includeTime ? "2-digit" : undefined, minute: includeTime ? "2-digit" : undefined,
+    }).format(date);
+  };
+
+  const labels = {
+    priority: { high: "Alta", medium: "Média", low: "Baixa" },
+    status: {
+      open: "Aberta", processing: "Consultando", guidance_found: "Orientação encontrada",
+      human_review: "Atendimento humano", resolved: "Concluída",
+    },
+    category: {
+      access: "Acesso e permissões", registration: "Cadastros", spreadsheet: "Planilhas e dados",
+      people: "Pessoas", finance: "Financeiro", other: "Outro",
+    },
+  };
+
+  const seedRequests = () => {
+    const today = nowIso();
+    return [
+      {
+        id: 1, requesterName: "Camilla Rozario", requesterSector: "Operações", category: "access",
+        description: "Preciso de acesso ao sistema interno para a equipe.", priority: "high",
+        status: "human_review", assignee: "João", attachments: [], guidance: null,
+        history: [
+          { id: 1, event: "Solicitação criada", createdAt: today },
+          { id: 2, event: "Encaminhada para a equipe", createdAt: today },
+        ], createdAt: today, updatedAt: today,
+      },
+      {
+        id: 2, requesterName: "Ana Lima", requesterSector: "Pessoas", category: "registration",
+        description: "Cadastro de uma nova pessoa colaboradora.", priority: "medium", status: "open",
+        assignee: null, attachments: [], guidance: null,
+        history: [{ id: 3, event: "Solicitação criada", createdAt: today }], createdAt: today, updatedAt: today,
+      },
+      {
+        id: 3, requesterName: "Eli Souza", requesterSector: "Financeiro", category: "spreadsheet",
+        description: "Atualização de uma planilha compartilhada.", priority: "low", status: "resolved",
+        assignee: "Ana", attachments: [], guidance: null,
+        history: [{ id: 4, event: "Solicitação criada", createdAt: today }], createdAt: today, updatedAt: today,
+      },
+    ];
+  };
+
+  const LocalStore = {
+    read() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (Array.isArray(saved)) return saved;
+      } catch (error) {
+        console.warn("Pulse: não foi possível ler o armazenamento local.", error);
+      }
+      const seeded = seedRequests();
+      this.write(seeded);
+      return seeded;
+    },
+    write(items) { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); },
+    async list() { return this.read(); },
+    async create(payload, files = []) {
+      const items = this.read();
+      const timestamp = nowIso();
+      const item = {
+        id: Math.max(0, ...items.map((entry) => Number(entry.id))) + 1,
+        ...payload,
+        status: "open",
+        assignee: null,
+        guidance: null,
+        attachments: files.map((file, index) => ({ id: Date.now() + index, name: file.name, size: file.size, mimeType: file.type })),
+        history: [{ id: Date.now(), event: "Solicitação criada", createdAt: timestamp }],
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      };
+      items.unshift(item);
+      this.write(items);
+      return item;
+    },
+    async patch(id, changes, event = "Solicitação atualizada") {
+      const items = this.read();
+      const index = items.findIndex((entry) => Number(entry.id) === Number(id));
+      if (index < 0) throw new Error("Solicitação não encontrada");
+      const timestamp = nowIso();
+      items[index] = {
+        ...items[index], ...changes, updatedAt: timestamp,
+        history: [...(items[index].history || []), { id: Date.now(), event, createdAt: timestamp }],
+      };
+      this.write(items);
+      return items[index];
+    },
+    async guidance(id) {
+      const item = this.read().find((entry) => Number(entry.id) === Number(id));
+      if (!item) throw new Error("Solicitação não encontrada");
+      if (item.category === "access") {
+        return this.patch(id, {
+          status: "guidance_found",
+          guidance: {
+            title: "Como solicitar acesso a um sistema interno",
+            body: "1. Identifique o sistema e o perfil de acesso necessário.\n2. Registre a justificativa e a aprovação da liderança.\n3. Encaminhe a solicitação para a equipe responsável.\n4. Aguarde a confirmação antes de compartilhar credenciais.",
+            source: "Base demonstrativa do Pulse — substitua pelo conector de conhecimento",
+          },
+        }, "Orientação encontrada");
+      }
+      return this.patch(id, { status: "human_review" }, "Encaminhada para atendimento humano");
+    },
+  };
+
+  const Api = {
+    async request(path, options = {}) {
+      const response = await fetch(`/api${path}`, {
+        headers: options.body instanceof FormData ? {} : { "Content-Type": "application/json" },
+        ...options,
+      });
+      if (!response.ok) {
+        let message = `Erro ${response.status}`;
+        try { message = (await response.json()).error || message; } catch (_) { /* noop */ }
+        throw new Error(message);
+      }
+      if (response.status === 204) return null;
+      return response.json();
+    },
+    async detect() {
+      try {
+        const response = await fetch("/api/health", { headers: { Accept: "application/json" } });
+        const data = response.ok ? await response.json() : null;
+        state.usingApi = data?.service === "pulse-api";
+      } catch (_) { state.usingApi = false; }
+      return state.usingApi;
+    },
+    async list() { return state.usingApi ? this.request("/requests") : LocalStore.list(); },
+    async create(payload, files) {
+      if (!state.usingApi) return LocalStore.create(payload, files);
+      const item = await this.request("/requests", { method: "POST", body: JSON.stringify(payload) });
+      for (const file of files) {
+        const formData = new FormData();
+        formData.append("file", file);
+        await this.request(`/requests/${item.id}/attachments`, { method: "POST", body: formData });
+      }
+      return item;
+    },
+    async patch(id, changes, event) {
+      if (!state.usingApi) return LocalStore.patch(id, changes, event);
+      return this.request(`/requests/${id}`, { method: "PATCH", body: JSON.stringify({ ...changes, historyEvent: event }) });
+    },
+    async guidance(id) {
+      return state.usingApi
+        ? this.request(`/requests/${id}/guidance`, { method: "POST" })
+        : LocalStore.guidance(id);
+    },
+    async resolve(id) {
+      return state.usingApi
+        ? this.request(`/requests/${id}/resolve`, { method: "POST" })
+        : LocalStore.patch(id, { status: "resolved" }, "Demanda resolvida e encerrada");
+    },
+    async escalate(id) {
+      return state.usingApi
+        ? this.request(`/requests/${id}/escalate`, { method: "POST" })
+        : LocalStore.patch(id, { status: "human_review" }, "Atendimento humano solicitado");
+    },
+  };
+
+  const badge = (type, value) => {
+    const text = labels[type]?.[value] || value || "—";
+    const tone = type === "priority" ? value : ({ resolved: "success", human_review: "warning", guidance_found: "info" }[value] || "");
+    return `<span class="badge ${escapeHtml(tone)}">${escapeHtml(text)}</span>`;
+  };
+
+  const navItems = [
+    ["dashboard", "home", "Início"], ["new", "plus", "Nova solicitação"],
+    ["mine", "file", "Minhas solicitações"], ["queue", "inbox", "Solicitações recebidas"],
+  ];
+
+  function shell(content) {
+    return `
+      <div class="app-shell">
+        ${state.mobileOpen ? '<button class="sidebar-overlay" data-action="close-menu" aria-label="Fechar menu"></button>' : ""}
+        <aside class="sidebar ${state.mobileOpen ? "open" : ""}" aria-label="Navegação principal">
+          <a class="brand" href="#dashboard" aria-label="Pulse — página inicial">
+            <span class="brand-mark">${icon("pulse")}</span>
+            <span class="brand-copy"><strong>Pulse</strong><small>Talent Flow · Zappts</small></span>
+          </a>
+          <nav class="nav">
+            <span class="nav-label">Operação</span>
+            ${navItems.map(([route, iconName, label]) => `
+              <a class="nav-link ${state.route === route ? "active" : ""}" href="#${route}" ${state.route === route ? 'aria-current="page"' : ""}>
+                ${icon(iconName)}<span>${label}</span>
+              </a>`).join("")}
+          </nav>
+          <div class="sidebar-footer">
+            <strong>Base demonstrativa</strong><br>
+            Sem autenticação · preparada para LLM
+          </div>
+        </aside>
+        <div class="main-shell">
+          <header class="topbar">
+            <button class="btn ghost icon-only mobile-menu" data-action="open-menu" aria-label="Abrir menu">${icon("menu")}</button>
+            <div class="connection-status" title="${state.usingApi ? "Flask + SQLite" : "Persistência local do navegador"}">
+              <span class="connection-dot ${state.usingApi ? "" : "local"}"></span>
+              ${state.usingApi ? "API local conectada" : "Modo demonstração"}
+            </div>
+            <span class="avatar" aria-label="Perfil demonstrativo de Camilla">CR</span>
+          </header>
+          <main id="main-content" class="page" tabindex="-1">${content}</main>
+        </div>
+      </div>`;
+  }
+
+  function pageHeader(eyebrow, title, subtitle, action = "") {
+    return `<header class="page-header"><div><p class="eyebrow">${eyebrow}</p><h1>${title}</h1><p class="subtitle">${subtitle}</p></div>${action}</header>`;
+  }
+
+  function requestRows(items) {
+    if (!items.length) return `<tr><td colspan="5">Nenhuma solicitação encontrada.</td></tr>`;
+    return items.map((item) => `
+      <tr>
+        <td>${formatDate(item.createdAt)}</td>
+        <td><button class="table-link" data-action="select-request" data-id="${item.id}">${escapeHtml(labels.category[item.category] || item.description)}</button></td>
+        <td>${badge("priority", item.priority)}</td>
+        <td>${badge("status", item.status)}</td>
+        <td>${escapeHtml(item.assignee || "—")}</td>
+      </tr>`).join("");
+  }
+
+  function dashboardView() {
+    const counts = {
+      received: state.requests.length,
+      progress: state.requests.filter((item) => ["processing", "human_review"].includes(item.status)).length,
+      waiting: state.requests.filter((item) => item.status === "open").length,
+      resolved: state.requests.filter((item) => item.status === "resolved").length,
+    };
+    return `${pageHeader("Visão geral", "Olá, Camilla!", "Acompanhe as solicitações e o andamento da operação.", `<a class="btn" href="#new">${icon("plus")}Nova solicitação</a>`)}
+      <section class="grid stats" aria-label="Indicadores da operação">
+        ${[[counts.received,"Recebidas"],[counts.progress,"Em andamento"],[counts.waiting,"Aguardando"],[counts.resolved,"Concluídas"]].map(([value,label]) => `<article class="panel stat"><strong class="stat-value">${value}</strong><span class="stat-label">${label}</span></article>`).join("")}
+      </section>
+      <div class="grid content-grid">
+        <section class="panel" aria-labelledby="recent-title">
+          <div class="panel-header"><div><h2 id="recent-title">Solicitações recentes</h2><p class="subtitle">Atualizações mais recentes do Pulse.</p></div></div>
+          <div class="panel-body table-wrap"><table><thead><tr><th>Data</th><th>Solicitação</th><th>Prioridade</th><th>Status</th><th>Responsável</th></tr></thead><tbody>${requestRows(state.requests.slice(0, 5))}</tbody></table></div>
+        </section>
+        <aside class="panel guidance-card">
+          <p class="eyebrow">Fluxo Pulse</p><h2>Conhecimento antes da fila</h2>
+          <p class="subtitle">Cada demanda consulta a base de conhecimento. Quando não houver resposta confiável, ela segue para atendimento humano.</p>
+          <div class="notice info" style="margin-top:20px">${icon("spark")}<span>O adaptador atual é demonstrativo e já está isolado para a futura integração das LLMs.</span></div>
+        </aside>
+      </div>`;
+  }
+
+  function newRequestView() {
+    return `${pageHeader("Nova solicitação", "Como podemos ajudar?", "Registre a demanda para consultar uma orientação ou encaminhá-la à equipe.")}
+      <section class="panel form-panel" aria-labelledby="request-form-title">
+        <div class="panel-header"><div><h2 id="request-form-title">Dados da solicitação</h2><p class="subtitle">Campos marcados com * são obrigatórios.</p></div></div>
+        <form id="request-form" class="panel-body" novalidate>
+          <div id="form-message" tabindex="-1"></div>
+          <div class="form-grid">
+            <div class="field"><label for="requesterName">Nome do solicitante <span class="required">*</span></label><input class="input" id="requesterName" name="requesterName" value="Camilla Rozario" autocomplete="name" required></div>
+            <div class="field"><label for="requesterSector">Setor <span class="required">*</span></label><select class="input" id="requesterSector" name="requesterSector" required><option value="">Selecione</option><option selected>Operações</option><option>Pessoas</option><option>Financeiro</option><option>Tecnologia</option><option>Comercial</option></select></div>
+            <div class="field"><label for="category">Categoria <span class="required">*</span></label><select class="input" id="category" name="category" required><option value="">Selecione</option>${Object.entries(labels.category).map(([value,label]) => `<option value="${value}">${label}</option>`).join("")}</select></div>
+            <div class="field"><label for="priority">Prioridade</label><select class="input" id="priority" name="priority"><option value="low">Baixa</option><option value="medium" selected>Média</option><option value="high">Alta</option></select></div>
+            <div class="field full"><label for="description">Descrição da solicitação <span class="required">*</span></label><textarea class="input" id="description" name="description" maxlength="500" placeholder="Conte o que você precisa, incluindo contexto e resultado esperado." required></textarea><div class="field-help"><span>Não inclua senhas ou dados sensíveis.</span><span id="description-count">0 / 500</span></div></div>
+            <div class="field full"><span id="attachment-label">Anexos</span><label class="upload-zone" for="attachments" tabindex="0">${icon("upload")}<strong>Adicionar arquivos</strong><span class="subtitle">Até 10 MB por arquivo</span><input id="attachments" name="attachments" type="file" multiple aria-labelledby="attachment-label"></label><div id="file-list" class="file-list"></div></div>
+          </div>
+          <div class="form-actions"><a class="btn ghost" href="#dashboard">Cancelar</a><button class="btn" type="submit">${icon("search")}<span>Consultar orientação</span></button></div>
+        </form>
+      </section>`;
+  }
+
+  function mineView() {
+    return `${pageHeader("Acompanhamento", "Minhas solicitações", "Consulte o status e abra os detalhes de cada demanda.", `<a class="btn" href="#new">${icon("plus")}Nova solicitação</a>`)}
+      <section class="panel"><div class="panel-header"><h2>Todos os registros</h2></div><div class="panel-body table-wrap"><table><thead><tr><th>Data</th><th>Solicitação</th><th>Prioridade</th><th>Status</th><th>Responsável</th></tr></thead><tbody>${requestRows(state.requests)}</tbody></table></div></section>`;
+  }
+
+  function selectedRequest() {
+    return state.requests.find((item) => Number(item.id) === Number(state.selectedId)) || state.requests[0];
+  }
+
+  function detailsMarkup(item) {
+    if (!item) return `<div class="empty-state"><div><span class="empty-icon">${icon("inbox")}</span><h2>Nenhuma solicitação</h2><p class="subtitle">As solicitações encaminhadas para a equipe aparecerão aqui.</p></div></div>`;
+    return `<div class="grid details-grid">
+      <article class="panel detail-card"><h3>Detalhes da solicitação</h3><dl class="detail-list"><dt>Solicitante</dt><dd>${escapeHtml(item.requesterName)}</dd><dt>Setor</dt><dd>${escapeHtml(item.requesterSector)}</dd><dt>Categoria</dt><dd>${escapeHtml(labels.category[item.category] || item.category)}</dd><dt>Descrição</dt><dd>${escapeHtml(item.description)}</dd><dt>Prioridade</dt><dd>${badge("priority", item.priority)}</dd><dt>Status</dt><dd>${badge("status", item.status)}</dd></dl></article>
+      <article class="panel detail-card"><h3>Histórico</h3><ol class="timeline">${(item.history || []).map((entry) => `<li>${escapeHtml(entry.event)}<time datetime="${escapeHtml(entry.createdAt)}">${formatDate(entry.createdAt, true)}</time></li>`).join("")}</ol></article>
+    </div>`;
+  }
+
+  function queueView() {
+    const queue = state.requests.filter((item) => item.status === "human_review");
+    const filtered = queue.filter((item) => (state.filters.priority === "all" || item.priority === state.filters.priority) && (state.filters.status === "all" || item.status === state.filters.status));
+    const selected = filtered.find((item) => Number(item.id) === Number(state.selectedId)) || filtered[0];
+    return `${pageHeader("Operação humana", "Atendimento humano", "Fila de solicitações que precisam de análise da equipe.")}
+      <section class="panel">
+        <div class="panel-header"><div><h2>Fila de atendimento</h2><p class="subtitle">Selecione um item para consultar detalhes e histórico.</p></div><div class="filters"><label><span class="sr-only">Filtrar prioridade</span><select class="input" data-filter="priority"><option value="all">Todas as prioridades</option>${Object.entries(labels.priority).map(([v,l]) => `<option value="${v}" ${state.filters.priority===v?"selected":""}>${l}</option>`).join("")}</select></label><label><span class="sr-only">Filtrar status</span><select class="input" data-filter="status"><option value="all">Todos os status</option><option value="human_review" ${state.filters.status==="human_review"?"selected":""}>Atendimento humano</option></select></label></div></div>
+        <div class="panel-body table-wrap"><table><thead><tr><th>Data</th><th>Solicitação</th><th>Prioridade</th><th>Status</th><th>Responsável</th></tr></thead><tbody>${requestRows(filtered)}</tbody></table></div>
+      </section>${detailsMarkup(selected)}`;
+  }
+
+  function guidanceView() {
+    const item = selectedRequest();
+    if (!item?.guidance) {
+      return `${pageHeader("Orientação", "Nenhuma orientação selecionada", "Crie uma solicitação de acesso para experimentar o fluxo demonstrativo.")}
+        <section class="panel empty-state"><div><span class="empty-icon">${icon("spark")}</span><h2>Comece por uma solicitação</h2><p class="subtitle">A orientação encontrada será exibida aqui com sua fonte e ações de continuidade.</p><a class="btn" href="#new" style="margin-top:18px">${icon("plus")}Nova solicitação</a></div></section>`;
+    }
+    return `${pageHeader("Reaproveitamento de conhecimento", "Orientação encontrada", "Encontramos uma orientação que pode resolver sua demanda.")}
+      <section class="panel guidance-card">
+        <div class="guidance-heading"><span class="success-mark">${icon("check")}</span><div><h2>${escapeHtml(item.guidance.title)}</h2><p class="subtitle">Revise a orientação antes de confirmar.</p></div></div>
+        <div class="guidance-content"><p class="guidance-body">${escapeHtml(item.guidance.body)}</p><div class="source-line">${icon("file")}<span>Fonte: ${escapeHtml(item.guidance.source)}</span></div></div>
+        <div class="guidance-actions"><button class="btn" data-action="resolve" data-id="${item.id}">${icon("check")}Resolveu minha demanda</button><button class="btn secondary" data-action="escalate" data-id="${item.id}">${icon("people")}Preciso de atendimento</button></div>
+      </section>`;
+  }
+
+  function loadingView() {
+    return `${pageHeader("Carregando", "Preparando o Pulse…", "Estamos recuperando as solicitações.")}<div class="panel panel-body skeleton-grid" aria-label="Carregando conteúdo"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>`;
+  }
+
+  function errorView() {
+    return `${pageHeader("Não foi possível carregar", "Algo não saiu como esperado", state.error)}<section class="panel empty-state"><div><span class="empty-icon">${icon("alert")}</span><h2>Tente novamente</h2><p class="subtitle">Se o problema continuar, confirme se o backend Flask está em execução.</p><button class="btn" data-action="retry" style="margin-top:18px">Tentar novamente</button></div></section>`;
+  }
+
+  function render() {
+    let content;
+    if (state.loading) content = loadingView();
+    else if (state.error) content = errorView();
+    else content = ({ dashboard: dashboardView, new: newRequestView, mine: mineView, queue: queueView, guidance: guidanceView }[state.route] || dashboardView)();
+    document.getElementById("app").innerHTML = shell(content);
+    document.getElementById("app").setAttribute("aria-busy", String(state.loading));
+    bindPageEvents();
+  }
+
+  function toast(message, tone = "success") {
+    const region = document.getElementById("toast-region");
+    const element = document.createElement("div");
+    element.className = "toast";
+    element.innerHTML = `${icon(tone === "error" ? "alert" : "check")}<span>${escapeHtml(message)}</span>`;
+    region.appendChild(element);
+    window.setTimeout(() => element.remove(), 4200);
+  }
+
+  async function loadRequests() {
+    state.loading = true;
+    state.error = "";
+    render();
+    try {
+      await Api.detect();
+      state.requests = await Api.list();
+    } catch (error) {
+      state.error = error.message || "Falha ao carregar as solicitações.";
+    } finally {
+      state.loading = false;
+      render();
+    }
+  }
+
+  function navigate(route) {
+    const normalized = routes.has(route) ? route : "dashboard";
+    state.route = normalized;
+    state.mobileOpen = false;
+    render();
+    requestAnimationFrame(() => document.getElementById("main-content")?.focus());
+  }
+
+  function bindPageEvents() {
+    const description = document.getElementById("description");
+    if (description) description.addEventListener("input", () => {
+      document.getElementById("description-count").textContent = `${description.value.length} / 500`;
+    });
+    const input = document.getElementById("attachments");
+    if (input) input.addEventListener("change", () => renderFiles(input.files));
+    const upload = document.querySelector(".upload-zone");
+    if (upload) {
+      upload.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") { event.preventDefault(); input.click(); }
+      });
+      ["dragenter", "dragover"].forEach((name) => upload.addEventListener(name, (event) => { event.preventDefault(); upload.classList.add("drag"); }));
+      ["dragleave", "drop"].forEach((name) => upload.addEventListener(name, (event) => { event.preventDefault(); upload.classList.remove("drag"); }));
+    }
+    document.getElementById("request-form")?.addEventListener("submit", submitRequest);
+    document.querySelectorAll("[data-filter]").forEach((select) => select.addEventListener("change", () => {
+      state.filters[select.dataset.filter] = select.value; render();
+    }));
+  }
+
+  function renderFiles(files) {
+    const list = document.getElementById("file-list");
+    list.innerHTML = Array.from(files).map((file) => `<div class="file-item"><span>${icon("paperclip")} ${escapeHtml(file.name)}</span><span>${Math.ceil(file.size / 1024)} KB</span></div>`).join("");
+  }
+
+  async function submitRequest(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const message = document.getElementById("form-message");
+    const submit = form.querySelector('[type="submit"]');
+    const data = new FormData(form);
+    const payload = {
+      requesterName: String(data.get("requesterName") || "").trim(), requesterSector: String(data.get("requesterSector") || "").trim(),
+      category: String(data.get("category") || "").trim(), priority: String(data.get("priority") || "medium"),
+      description: String(data.get("description") || "").trim(),
+    };
+    if (!payload.requesterName || !payload.requesterSector || !payload.category || !payload.description) {
+      message.innerHTML = `<div class="notice error" style="margin-bottom:18px">${icon("alert")}<span>Preencha todos os campos obrigatórios.</span></div>`;
+      message.focus();
+      return;
+    }
+    const files = Array.from(document.getElementById("attachments").files || []);
+    if (files.some((file) => file.size > 10 * 1024 * 1024)) {
+      message.innerHTML = `<div class="notice error" style="margin-bottom:18px">${icon("alert")}<span>Cada arquivo deve ter no máximo 10 MB.</span></div>`;
+      message.focus();
+      return;
+    }
+    submit.disabled = true;
+    submit.innerHTML = `<span class="spinner"></span><span>Consultando…</span>`;
+    try {
+      const created = await Api.create(payload, files);
+      const guided = await Api.guidance(created.id);
+      state.requests = await Api.list();
+      state.selectedId = guided.id;
+      if (guided.status === "guidance_found") {
+        location.hash = "guidance";
+        toast("Orientação encontrada com sucesso.");
+      } else {
+        location.hash = "queue";
+        toast("Solicitação encaminhada para atendimento humano.");
+      }
+    } catch (error) {
+      submit.disabled = false;
+      submit.innerHTML = `${icon("search")}<span>Consultar orientação</span>`;
+      message.innerHTML = `<div class="notice error" style="margin-bottom:18px">${icon("alert")}<span>${escapeHtml(error.message)}</span></div>`;
+      message.focus();
+    }
+  }
+
+  document.addEventListener("click", async (event) => {
+    const target = event.target.closest("[data-action]");
+    if (!target) return;
+    const action = target.dataset.action;
+    if (action === "open-menu") { state.mobileOpen = true; render(); }
+    if (action === "close-menu") { state.mobileOpen = false; render(); }
+    if (action === "retry") loadRequests();
+    if (action === "select-request") { state.selectedId = Number(target.dataset.id); location.hash = "queue"; if (state.route === "queue") render(); }
+    if (action === "resolve" || action === "escalate") {
+      target.disabled = true;
+      try {
+        const id = Number(target.dataset.id);
+        await (action === "resolve" ? Api.resolve(id) : Api.escalate(id));
+        state.requests = await Api.list();
+        location.hash = action === "resolve" ? "mine" : "queue";
+        toast(action === "resolve" ? "Demanda encerrada com sucesso." : "Atendimento humano solicitado.");
+      } catch (error) { target.disabled = false; toast(error.message, "error"); }
+    }
+  });
+
+  window.addEventListener("hashchange", () => navigate(location.hash.slice(1)));
+
+  async function init() {
+    state.route = routes.has(location.hash.slice(1)) ? location.hash.slice(1) : "dashboard";
+    await loadRequests();
+  }
+
+  init();
+})();

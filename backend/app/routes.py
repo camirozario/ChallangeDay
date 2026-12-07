@@ -1,0 +1,143 @@
+from pathlib import Path
+from uuid import uuid4
+
+from flask import Blueprint, current_app, jsonify, request
+from werkzeug.utils import secure_filename
+
+from .extensions import db
+from .models import Attachment, Request, RequestEvent
+from .services.guidance import find_guidance
+
+
+api = Blueprint("api", __name__, url_prefix="/api")
+
+
+def add_event(item, message):
+    item.events.append(RequestEvent(event=message))
+
+
+@api.get("/health")
+def health():
+    return {"status": "ok", "service": "pulse-api"}
+
+
+@api.get("/requests")
+def list_requests():
+    items = Request.query.order_by(Request.created_at.desc()).all()
+    return jsonify([item.to_dict() for item in items])
+
+
+@api.post("/requests")
+def create_request():
+    payload = request.get_json(silent=True) or {}
+    required = ("requesterName", "requesterSector", "category", "description")
+    missing = [field for field in required if not str(payload.get(field, "")).strip()]
+    if missing:
+        return {"error": "Campos obrigatórios ausentes", "fields": missing}, 400
+
+    item = Request(
+        requester_name=payload["requesterName"].strip(),
+        requester_sector=payload["requesterSector"].strip(),
+        category=payload["category"].strip(),
+        description=payload["description"].strip(),
+        priority=payload.get("priority", "medium"),
+    )
+    add_event(item, "Solicitação criada")
+    db.session.add(item)
+    db.session.commit()
+    return item.to_dict(), 201
+
+
+@api.get("/requests/<int:item_id>")
+def get_request(item_id):
+    return db.get_or_404(Request, item_id).to_dict()
+
+
+@api.patch("/requests/<int:item_id>")
+def update_request(item_id):
+    item = db.get_or_404(Request, item_id)
+    payload = request.get_json(silent=True) or {}
+    fields = {
+        "requesterName": "requester_name",
+        "requesterSector": "requester_sector",
+        "category": "category",
+        "description": "description",
+        "priority": "priority",
+        "status": "status",
+        "assignee": "assignee",
+    }
+    for source, target in fields.items():
+        if source in payload:
+            setattr(item, target, payload[source])
+    add_event(item, payload.get("historyEvent", "Solicitação atualizada"))
+    db.session.commit()
+    return item.to_dict()
+
+
+@api.delete("/requests/<int:item_id>")
+def delete_request(item_id):
+    item = db.get_or_404(Request, item_id)
+    db.session.delete(item)
+    db.session.commit()
+    return "", 204
+
+
+@api.post("/requests/<int:item_id>/attachments")
+def upload_attachment(item_id):
+    item = db.get_or_404(Request, item_id)
+    uploaded = request.files.get("file")
+    if not uploaded or not uploaded.filename:
+        return {"error": "Nenhum arquivo enviado"}, 400
+
+    original_name = secure_filename(uploaded.filename)
+    extension = Path(original_name).suffix.lower()
+    storage_name = f"{uuid4().hex}{extension}"
+    destination = Path(current_app.config["UPLOAD_FOLDER"]) / storage_name
+    uploaded.save(destination)
+
+    attachment = Attachment(
+        original_name=original_name,
+        storage_name=storage_name,
+        mime_type=uploaded.mimetype,
+        size=destination.stat().st_size,
+    )
+    item.attachments.append(attachment)
+    add_event(item, f"Anexo adicionado: {original_name}")
+    db.session.commit()
+    return attachment.to_dict(), 201
+
+
+@api.post("/requests/<int:item_id>/guidance")
+def request_guidance(item_id):
+    item = db.get_or_404(Request, item_id)
+    result = find_guidance(item)
+    if result["found"]:
+        item.status = "guidance_found"
+        item.guidance_title = result["title"]
+        item.guidance_body = result["body"]
+        item.guidance_source = result["source"]
+        add_event(item, "Orientação encontrada")
+    else:
+        item.status = "human_review"
+        add_event(item, "Encaminhada para atendimento humano")
+    db.session.commit()
+    return item.to_dict()
+
+
+@api.post("/requests/<int:item_id>/resolve")
+def resolve_request(item_id):
+    item = db.get_or_404(Request, item_id)
+    item.status = "resolved"
+    add_event(item, "Demanda resolvida e encerrada")
+    db.session.commit()
+    return item.to_dict()
+
+
+@api.post("/requests/<int:item_id>/escalate")
+def escalate_request(item_id):
+    item = db.get_or_404(Request, item_id)
+    item.status = "human_review"
+    add_event(item, "Atendimento humano solicitado")
+    db.session.commit()
+    return item.to_dict()
+
