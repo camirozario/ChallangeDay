@@ -3,6 +3,7 @@ from pathlib import Path
 
 from flask import Flask, send_from_directory
 from flask_cors import CORS
+from dotenv import load_dotenv
 from sqlalchemy import inspect, text
 
 from .extensions import db
@@ -13,6 +14,7 @@ from .routes import api
 BASE_DIR = Path(__file__).resolve().parents[1]
 PROJECT_DIR = BASE_DIR.parent
 FRONTEND_DIR = PROJECT_DIR / "frontend"
+load_dotenv(BASE_DIR / ".env")
 
 
 def create_app(test_config=None):
