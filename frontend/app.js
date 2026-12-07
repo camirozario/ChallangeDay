@@ -387,16 +387,16 @@
   }
 
   function requestRows(items, showDetailsAction = false, linkToHumanQueue = true, showTargetSector = false) {
-    if (!items.length) return `<tr><td colspan="${showDetailsAction ? 7 : 5}">Nenhuma solicitação encontrada.</td></tr>`;
+    if (!items.length) return `<tr><td class="empty-table-cell" colspan="${showDetailsAction ? 7 : 5}">Nenhuma solicitação encontrada.</td></tr>`;
     return items.map((item) => `
       <tr>
-        <td>${formatDate(item.createdAt)}</td>
-        <td>${showDetailsAction || !linkToHumanQueue ? escapeHtml(item.title || labels.category[item.category]) : `<button class="table-link" data-action="select-request" data-id="${item.id}">${escapeHtml(item.title || labels.category[item.category])}</button>`}</td>
-        <td>${escapeHtml((showTargetSector || !linkToHumanQueue ? item.targetSector : item.requesterSector) || "—")}</td>
-        <td>${badge("priority", item.priority)}</td>
-        ${showDetailsAction ? `<td>${badge("status", item.status)}</td>` : ""}
-        <td>${escapeHtml(item.assignee || "—")}</td>
-        ${showDetailsAction ? `<td><button class="btn secondary small" data-action="toggle-request-details" data-id="${item.id}" aria-expanded="${Number(state.selectedId) === Number(item.id)}">${icon(Number(state.selectedId) === Number(item.id) ? "close" : "search")}${Number(state.selectedId) === Number(item.id) ? "Ocultar detalhes" : "Ver detalhes"}</button></td>` : ""}
+        <td data-label="Data">${formatDate(item.createdAt)}</td>
+        <td data-label="Título">${showDetailsAction || !linkToHumanQueue ? escapeHtml(item.title || labels.category[item.category]) : `<button class="table-link" data-action="select-request" data-id="${item.id}">${escapeHtml(item.title || labels.category[item.category])}</button>`}</td>
+        <td data-label="Setor">${escapeHtml((showTargetSector || !linkToHumanQueue ? item.targetSector : item.requesterSector) || "—")}</td>
+        <td data-label="Prioridade">${badge("priority", item.priority)}</td>
+        ${showDetailsAction ? `<td data-label="Status">${badge("status", item.status)}</td>` : ""}
+        <td data-label="Responsável">${escapeHtml(item.assignee || "—")}</td>
+        ${showDetailsAction ? `<td data-label="Ações"><button class="btn secondary small" data-action="toggle-request-details" data-id="${item.id}" aria-expanded="${Number(state.selectedId) === Number(item.id)}">${icon(Number(state.selectedId) === Number(item.id) ? "close" : "search")}${Number(state.selectedId) === Number(item.id) ? "Ocultar detalhes" : "Ver detalhes"}</button></td>` : ""}
       </tr>`).join("");
   }
 
