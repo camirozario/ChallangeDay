@@ -154,7 +154,7 @@ a { color: inherit; }
   background: rgba(25, 25, 47, 0.44);
   backdrop-filter: blur(22px);
 }
-.mobile-menu { display: none; }
+.btn.mobile-menu { display: none; }
 .connection-status { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
 .connection-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 4px rgba(130, 223, 191, .10); }
 .connection-dot.local { background: var(--warning); box-shadow: 0 0 0 4px rgba(255, 197, 109, .10); }
@@ -316,7 +316,7 @@ textarea.input { min-height: 132px; resize: vertical; line-height: 1.55; }
   .sidebar-collapsed .zappts-signature { border-top: 1px solid var(--line); padding-top: 14px; }
   .sidebar-toggle { display: none; }
   .sidebar-overlay { position: fixed; z-index: 250; inset: 0; border: 0; background: rgba(5,5,20,.65); backdrop-filter: blur(5px); }
-  .mobile-menu { display: inline-flex; }
+  .btn.mobile-menu { display: inline-flex; }
   .topbar { padding-inline: 16px; }
   .user-copy { display: none; }
   .page { padding-top: 26px; }
