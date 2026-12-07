@@ -490,8 +490,12 @@
     if (!items.length) return `<tr><td class="empty-table-cell" colspan="${showDetailsAction ? 8 : 6}">Nenhuma solicitação encontrada.</td></tr>`;
     return items.map((item) => {
       const isExpanded = Number(state.selectedId) === Number(item.id);
+      const rowClasses = [
+        highlightOverdue && isRequestOverdue(item) ? "request-overdue" : "",
+        item.status === "resolved" ? "request-resolved" : "",
+      ].filter(Boolean).join(" ");
       return `
-      <tr class="${highlightOverdue && isRequestOverdue(item) ? "request-overdue" : ""}">
+      <tr class="${rowClasses}">
         <td data-label="Data de envio">${formatDate(item.createdAt)}</td>
         <td data-label="Data desejada para resolução">${formatDesiredDate(item.desiredDate)}</td>
         <td data-label="Título">${showDetailsAction || !linkToHumanQueue ? escapeHtml(item.title || labels.category[item.category]) : `<button class="table-link" data-action="select-request" data-id="${item.id}">${escapeHtml(item.title || labels.category[item.category])}</button>`}</td>

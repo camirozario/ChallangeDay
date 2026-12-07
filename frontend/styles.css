@@ -274,6 +274,10 @@ tbody tr:last-child td { border-bottom: 0; }
 .requests-table .request-overdue td { color: #ffb1bd; background: rgba(255,91,110,.14); border-bottom-color: rgba(255,91,110,.32); }
 .requests-table .request-overdue:hover td, .requests-table .request-overdue:focus-within td { background: rgba(255,91,110,.20); }
 .requests-table .request-overdue .table-link { color: #ffd9df; }
+.requests-table .request-resolved td { color: #85869a; background: rgba(133,134,154,.055); opacity: .62; }
+.requests-table .request-resolved .table-link { color: #85869a; }
+.requests-table .request-resolved .badge { filter: grayscale(1); }
+.requests-table .request-resolved:hover td, .requests-table .request-resolved:focus-within td { background: rgba(133,134,154,.10); opacity: .78; }
 .inline-details-row:hover, .inline-details-row:focus-within { background: transparent; }
 .inline-details-cell { padding: 0 0 20px; border-bottom: 1px solid var(--line); }
 .inline-details-cell .details-grid { margin-top: 16px; }
