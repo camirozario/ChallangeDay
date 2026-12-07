@@ -164,6 +164,18 @@ O fluxo de recuperação funciona assim:
 
 Os documentos são tratados como dados de referência, não como instruções para a LLM. O prompt não é a única barreira: consultas por salário de terceiros e saldo individual são interrompidas pelo backend antes da chamada externa.
 
+Além dos documentos, o Pulse pode selecionar solicitações concluídas que tenham uma orientação reutilizável. A similaridade considera o texto, a categoria e o setor responsável. Somente os campos necessários do caso são enviados, sem o nome da pessoa solicitante. A resposta identifica a solicitação simulada usada como referência e não trata um caso anterior como política corporativa.
+
+### Solicitações históricas simuladas
+
+| Caso concluído | Categoria | Conhecimento reutilizável |
+| --- | --- | --- |
+| Acesso somente leitura ao painel comercial | Acesso e permissões | Identificação do painel, perfil somente leitura, finalidade e validação sem compartilhamento de credenciais. |
+| Duplicidade no cadastro de fornecedor | Cadastros | Comparação por CNPJ e razão social, preservação do cadastro utilizado e tratamento de divergências com o Financeiro. |
+| Planilha comercial não atualiza o painel | Planilhas e dados | Verificação de colunas renomeadas, restauração da estrutura esperada e reprocessamento da atualização. |
+
+O roteiro recomendado para validar essa funcionalidade está em [`docs/HOMOLOGACAO.md`](docs/HOMOLOGACAO.md).
+
 ## Critérios de aceite
 
 | Cenário | Dado | Quando | Então |

@@ -37,6 +37,9 @@ def contextual_guidance():
     ).strip():
         return {"error": "Título e descrição são obrigatórios"}, 400
     try:
-        return find_guidance(_guidance_item(payload))
+        similar_requests = payload.get("similarRequests", [])
+        if not isinstance(similar_requests, list):
+            similar_requests = []
+        return find_guidance(_guidance_item(payload), similar_requests[:20])
     except ValueError:
         return {"error": "Data desejada inválida"}, 400

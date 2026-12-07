@@ -193,6 +193,98 @@ def build_additional_received_demo_requests():
             status="resolved",
             assignee="Marina",
         ),
+        Request(
+            requester_name="Lucas Nunes",
+            requester_sector="Comercial",
+            target_sector="Operações",
+            category="access",
+            title="Acesso somente leitura ao painel comercial",
+            description=(
+                "A liderança comercial precisava consultar indicadores do painel "
+                "sem permissão para editar dados."
+            ),
+            impact="impaired",
+            impact_score=1,
+            affected_people="team",
+            affected_score=1,
+            urgency="today",
+            urgency_score=3,
+            priority_score=5,
+            calculated_priority="high",
+            priority="high",
+            status="resolved",
+            assignee="Marina",
+            guidance_title="Solicitação de perfil somente leitura",
+            guidance_body=(
+                "1. Confirmar qual painel e quais indicadores precisam ser consultados.\n"
+                "2. Registrar que o perfil solicitado deve permitir somente leitura e "
+                "informar a finalidade do acesso.\n"
+                "3. Encaminhar a validação ao responsável pelo painel sem compartilhar "
+                "credenciais."
+            ),
+            guidance_source="Solicitação simulada resolvida #1101",
+        ),
+        Request(
+            requester_name="Fernanda Alves",
+            requester_sector="Financeiro",
+            target_sector="Operações",
+            category="registration",
+            title="Duplicidade no cadastro de fornecedor",
+            description=(
+                "O mesmo fornecedor aparecia duas vezes na base, com razão social "
+                "semelhante e o mesmo CNPJ."
+            ),
+            impact="impaired",
+            impact_score=1,
+            affected_people="team",
+            affected_score=1,
+            urgency="today",
+            urgency_score=3,
+            priority_score=5,
+            calculated_priority="high",
+            priority="high",
+            status="resolved",
+            assignee="Marina",
+            guidance_title="Conferência de cadastro duplicado",
+            guidance_body=(
+                "1. Comparar o CNPJ e a razão social dos dois registros.\n"
+                "2. Preservar o cadastro já utilizado quando os identificadores "
+                "representarem a mesma empresa.\n"
+                "3. Encaminhar divergências de dados ao Financeiro antes de alterar ou "
+                "remover um registro."
+            ),
+            guidance_source="Solicitação simulada resolvida #1102",
+        ),
+        Request(
+            requester_name="Paula Martins",
+            requester_sector="Comercial",
+            target_sector="Operações",
+            category="spreadsheet",
+            title="Planilha comercial não atualiza o painel",
+            description=(
+                "A atualização parou depois que os nomes de duas colunas da planilha "
+                "foram alterados."
+            ),
+            impact="impaired",
+            impact_score=1,
+            affected_people="multiple",
+            affected_score=2,
+            urgency="today",
+            urgency_score=3,
+            priority_score=6,
+            calculated_priority="high",
+            priority="high",
+            status="resolved",
+            assignee="Marina",
+            guidance_title="Restauração da estrutura da planilha",
+            guidance_body=(
+                "1. Identificar as colunas renomeadas desde a última atualização válida.\n"
+                "2. Restaurar os nomes e o formato esperados pelo modelo de importação.\n"
+                "3. Reprocessar a atualização e conferir os indicadores antes de encerrar "
+                "a solicitação."
+            ),
+            guidance_source="Solicitação simulada resolvida #1103",
+        ),
     ]
 
 
@@ -200,6 +292,8 @@ def add_demo_history(item):
     item.events.append(RequestEvent(event="Solicitação criada"))
     if item.status in {"human_review", "resolved"}:
         item.events.append(RequestEvent(event="Encaminhada para a equipe"))
+    if item.guidance_body:
+        item.events.append(RequestEvent(event="Orientação reutilizável registrada"))
     if item.status == "resolved":
         item.events.append(RequestEvent(event="Demanda resolvida e encerrada"))
 

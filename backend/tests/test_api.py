@@ -84,6 +84,14 @@ class PulseApiTest(unittest.TestCase):
         self.assertEqual(received_demo["targetSector"], "Operações")
         self.assertEqual(received_demo["title"], "Acesso ao painel de indicadores")
         self.assertEqual(received_demo["status"], "human_review")
+        reusable_demo = next(
+            item for item in requests if item["title"] == "Duplicidade no cadastro de fornecedor"
+        )
+        self.assertEqual(reusable_demo["status"], "resolved")
+        self.assertEqual(
+            reusable_demo["guidance"]["source"],
+            "Solicitação simulada resolvida #1102",
+        )
 
     def test_guidance_and_resolution_flow(self):
         item = self.create_request("access")
@@ -132,6 +140,8 @@ class PulseApiTest(unittest.TestCase):
         prompt = sent_payload["messages"][1]["content"]
         self.assertIn("Acesso ao painel financeiro", prompt)
         self.assertIn("Tecnologia", prompt)
+        self.assertIn("SOLICITAÇÕES RESOLVIDAS SEMELHANTES", prompt)
+        self.assertIn("Solicitação simulada resolvida #1101", prompt)
 
     def test_human_review_flow(self):
         item = self.create_request("other")
@@ -139,6 +149,23 @@ class PulseApiTest(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.get_json()["status"], "human_review")
         self.assertEqual(response.get_json()["requesterName"], "Pessoa Teste")
+
+    def test_resolved_request_can_support_a_new_suggestion(self):
+        item = self.create_request(
+            "registration",
+            targetSector="Operações",
+            title="Fornecedor duplicado no cadastro",
+            description="Identificamos dois registros com o mesmo CNPJ na base de fornecedores.",
+        )
+        response = self.client.post(f"/api/requests/{item['id']}/guidance")
+        payload = response.get_json()
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(payload["status"], "guidance_found")
+        self.assertIn("CNPJ", payload["guidance"]["body"])
+        self.assertEqual(
+            payload["guidance"]["source"],
+            "Solicitação simulada resolvida #1102",
+        )
 
     def test_system_priority_ranges_and_critical_override(self):
         low = self.create_request()

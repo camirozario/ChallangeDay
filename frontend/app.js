@@ -212,6 +212,54 @@
         { id: 10033, event: "Demanda resolvida e encerrada", createdAt: timestamp },
       ], createdAt: timestamp, updatedAt: timestamp,
     },
+    {
+      id: 1101, demoKey: "resolved-readonly-dashboard", title: "Acesso somente leitura ao painel comercial", requesterName: "Lucas Nunes", requesterSector: "Comercial", targetSector: "Operações", category: "access", desiredDate: dateInputWithOffset(-12),
+      description: "A liderança comercial precisava consultar indicadores do painel sem permissão para editar dados.", impact: "impaired", impactScore: 1,
+      affectedPeople: "team", affectedScore: 1, urgency: "today", urgencyScore: 3, priorityScore: 5,
+      calculatedPriority: "high", criticalIncident: false, priority: "high", status: "resolved", assignee: "Marina",
+      attachments: [], guidance: {
+        title: "Solicitação de perfil somente leitura",
+        body: "1. Confirmar qual painel e quais indicadores precisam ser consultados.\n2. Registrar que o perfil solicitado deve permitir somente leitura e informar a finalidade do acesso.\n3. Encaminhar a validação ao responsável pelo painel sem compartilhar credenciais.",
+        source: "Solicitação simulada resolvida #1101",
+      }, history: [
+        { id: 11011, event: "Solicitação criada pelo setor Comercial", createdAt: timestamp },
+        { id: 11012, event: "Encaminhada para a equipe", createdAt: timestamp },
+        { id: 11013, event: "Orientação reutilizável registrada", createdAt: timestamp },
+        { id: 11014, event: "Demanda resolvida e encerrada", createdAt: timestamp },
+      ], createdAt: timestamp, updatedAt: timestamp,
+    },
+    {
+      id: 1102, demoKey: "resolved-duplicate-supplier", title: "Duplicidade no cadastro de fornecedor", requesterName: "Fernanda Alves", requesterSector: "Financeiro", targetSector: "Operações", category: "registration", desiredDate: dateInputWithOffset(-9),
+      description: "O mesmo fornecedor aparecia duas vezes na base, com razão social semelhante e o mesmo CNPJ.", impact: "impaired", impactScore: 1,
+      affectedPeople: "team", affectedScore: 1, urgency: "today", urgencyScore: 3, priorityScore: 5,
+      calculatedPriority: "high", criticalIncident: false, priority: "high", status: "resolved", assignee: "Marina",
+      attachments: [], guidance: {
+        title: "Conferência de cadastro duplicado",
+        body: "1. Comparar o CNPJ e a razão social dos dois registros.\n2. Preservar o cadastro já utilizado quando os identificadores representarem a mesma empresa.\n3. Encaminhar divergências de dados ao Financeiro antes de alterar ou remover um registro.",
+        source: "Solicitação simulada resolvida #1102",
+      }, history: [
+        { id: 11021, event: "Solicitação criada pelo setor Financeiro", createdAt: timestamp },
+        { id: 11022, event: "Encaminhada para a equipe", createdAt: timestamp },
+        { id: 11023, event: "Orientação reutilizável registrada", createdAt: timestamp },
+        { id: 11024, event: "Demanda resolvida e encerrada", createdAt: timestamp },
+      ], createdAt: timestamp, updatedAt: timestamp,
+    },
+    {
+      id: 1103, demoKey: "resolved-spreadsheet-columns", title: "Planilha comercial não atualiza o painel", requesterName: "Paula Martins", requesterSector: "Comercial", targetSector: "Operações", category: "spreadsheet", desiredDate: dateInputWithOffset(-6),
+      description: "A atualização parou depois que os nomes de duas colunas da planilha foram alterados.", impact: "impaired", impactScore: 1,
+      affectedPeople: "multiple", affectedScore: 2, urgency: "today", urgencyScore: 3, priorityScore: 6,
+      calculatedPriority: "high", criticalIncident: false, priority: "high", status: "resolved", assignee: "Marina",
+      attachments: [], guidance: {
+        title: "Restauração da estrutura da planilha",
+        body: "1. Identificar as colunas renomeadas desde a última atualização válida.\n2. Restaurar os nomes e o formato esperados pelo modelo de importação.\n3. Reprocessar a atualização e conferir os indicadores antes de encerrar a solicitação.",
+        source: "Solicitação simulada resolvida #1103",
+      }, history: [
+        { id: 11031, event: "Solicitação criada pelo setor Comercial", createdAt: timestamp },
+        { id: 11032, event: "Encaminhada para a equipe", createdAt: timestamp },
+        { id: 11033, event: "Orientação reutilizável registrada", createdAt: timestamp },
+        { id: 11034, event: "Demanda resolvida e encerrada", createdAt: timestamp },
+      ], createdAt: timestamp, updatedAt: timestamp,
+    },
   ];
 
   const seedRequests = () => {
@@ -332,14 +380,28 @@
       return items[index];
     },
     async guidance(id) {
-      const item = this.read().find((entry) => Number(entry.id) === Number(id));
+      const storedRequests = this.read();
+      const item = storedRequests.find((entry) => Number(entry.id) === Number(id));
       if (!item) throw new Error("Solicitação não encontrada");
+      const similarRequests = storedRequests.filter((entry) => (
+        Number(entry.id) !== Number(id)
+        && entry.status === "resolved"
+        && entry.guidance?.body
+      )).slice(0, 20).map((entry) => ({
+        id: entry.id,
+        title: entry.title,
+        description: entry.description,
+        targetSector: entry.targetSector,
+        category: entry.category,
+        status: entry.status,
+        guidance: entry.guidance,
+      }));
       let generatedGuidance = null;
       try {
         const response = await fetch("/api/guidance", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(item),
+          body: JSON.stringify({ ...item, similarRequests }),
         });
         if (response.ok) generatedGuidance = await response.json();
       } catch (_) { /* Mantém o fallback local quando o serviço estiver indisponível. */ }

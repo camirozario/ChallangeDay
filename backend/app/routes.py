@@ -229,7 +229,18 @@ def delete_attachment(item_id, attachment_id):
 @api.post("/requests/<int:item_id>/guidance")
 def request_guidance(item_id):
     item = db.get_or_404(Request, item_id)
-    result = find_guidance(item)
+    resolved_requests = [
+        candidate.to_dict()
+        for candidate in Request.query.filter(
+            Request.id != item.id,
+            Request.status == "resolved",
+            Request.guidance_body.isnot(None),
+        )
+        .order_by(Request.updated_at.desc())
+        .limit(20)
+        .all()
+    ]
+    result = find_guidance(item, resolved_requests)
     if result["found"]:
         item.status = "guidance_found"
         item.guidance_title = result["title"]
