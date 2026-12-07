@@ -400,7 +400,7 @@
             <div class="field full"><label for="description">Descrição da solicitação <span class="required">*</span></label><textarea class="input" id="description" name="description" maxlength="500" placeholder="Conte o que você precisa, incluindo contexto e resultado esperado." required></textarea><div class="field-help"><span>Não inclua senhas ou dados sensíveis.</span><span id="description-count">0 / 500</span></div></div>
             <div class="field full"><span id="attachment-label">Anexos</span><label class="upload-zone" for="attachments" tabindex="0">${icon("upload")}<strong>Adicionar arquivos</strong><span class="subtitle">Até 10 MB por arquivo</span><input id="attachments" name="attachments" type="file" multiple aria-labelledby="attachment-label"></label><div id="file-list" class="file-list"></div></div>
           </div>
-          <div class="form-actions"><a class="btn ghost" href="#dashboard">Cancelar</a><button class="btn" type="submit">${icon("search")}<span>Consultar orientação</span></button></div>
+          <div class="form-actions"><a class="btn ghost" href="#dashboard">Cancelar</a><button class="btn" type="submit">${icon("search")}<span>Avançar</span></button></div>
         </form>
       </section>`;
   }
@@ -602,7 +602,7 @@
       }
     } catch (error) {
       submit.disabled = false;
-      submit.innerHTML = `${icon("search")}<span>Consultar orientação</span>`;
+      submit.innerHTML = `${icon("search")}<span>Avançar</span>`;
       message.innerHTML = `<div class="notice error" style="margin-bottom:18px">${icon("alert")}<span>${escapeHtml(error.message)}</span></div>`;
       message.focus();
     }
