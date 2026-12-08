@@ -55,6 +55,7 @@
     route: "dashboard",
     requests: [],
     selectedId: null,
+    personalHistoryId: null,
     loading: true,
     error: "",
     mobileOpen: false,
@@ -658,16 +659,19 @@
     const personal = !linkToHumanQueue && !showDetailsAction;
     if (!items.length) return `<tr><td class="empty-table-cell" colspan="${showDetailsAction ? 8 : personal ? 7 : 6}">Nenhuma solicitação encontrada.</td></tr>`;
     return items.map((item) => {
-      const isExpanded = Number(state.selectedId) === Number(item.id);
+      const isExpanded = Number(personal ? state.personalHistoryId : state.selectedId) === Number(item.id);
+      const title = escapeHtml(item.title || labels.category[item.category]);
       const rowClasses = [
         highlightOverdue && isRequestOverdue(item) ? "request-overdue" : "",
         item.status === "resolved" ? "request-resolved" : "",
       ].filter(Boolean).join(" ");
       return `
-      <tr class="${rowClasses}">
+      <tr class="${rowClasses}" ${personal ? `data-action="toggle-history" data-id="${item.id}"` : ""}>
         <td data-label="Data de envio">${formatDate(item.createdAt)}</td>
         <td data-label="Data desejada para resolução">${formatDesiredDate(item.desiredDate)}</td>
-        <td data-label="Título">${showDetailsAction || !linkToHumanQueue ? escapeHtml(item.title || labels.category[item.category]) : `<button class="table-link" data-action="select-request" data-id="${item.id}">${escapeHtml(item.title || labels.category[item.category])}</button>`}</td>
+        <td data-label="Título">${showDetailsAction ? title : personal
+          ? `<button type="button" class="table-link" aria-expanded="${isExpanded}"><span aria-hidden="true">${isExpanded ? "▾" : "▸"}</span> ${title}</button>`
+          : `<button class="table-link" data-action="select-request" data-id="${item.id}">${title}</button>`}</td>
         <td data-label="Setor">${escapeHtml((showTargetSector || !linkToHumanQueue ? item.targetSector : item.requesterSector) || "—")}</td>
         ${showDetailsAction ? `<td data-label="Status">${badge("status", item.status)}</td>` : ""}
         <td data-label="Responsável">${escapeHtml(item.assignee || "—")}</td>
@@ -675,6 +679,7 @@
         ${personal ? `<td data-label="Status">${badge("status", item.status === "resolved" ? "resolved" : "human_review")}</td>` : ""}
         ${showDetailsAction ? `<td data-label="Ações"><button class="btn secondary small" data-action="toggle-request-details" data-id="${item.id}" aria-expanded="${isExpanded}">${icon(isExpanded ? "close" : "search")}${isExpanded ? "Ocultar" : "Detalhes"}</button></td>` : ""}
       </tr>
+      ${personal && isExpanded ? `<tr class="inline-details-row"><td class="inline-details-cell" colspan="7">${historyMarkup(item)}</td></tr>` : ""}
       ${showDetailsAction && isExpanded ? `<tr class="inline-details-row"><td class="inline-details-cell" colspan="8">${detailsMarkup(item, true)}</td></tr>` : ""}`;
     }).join("");
   }
@@ -735,6 +740,13 @@
       <section class="panel"><div class="panel-header"><h2>Solicitações feitas por mim</h2></div><div class="panel-body table-wrap"><table class="requests-table personal-table"><thead><tr><th>Data de envio</th><th>Data desejada para resolução</th><th>Título</th><th>Setor responsável</th><th>Responsável</th><th>Prioridade</th><th>Status</th></tr></thead><tbody>${requestRows(myRequests, false, false)}</tbody></table></div></section>`;
   }
 
+  function historyMarkup(item) {
+    const events = item.history || [];
+    return `<article class="panel detail-card"><h3>Histórico</h3>${events.length
+      ? `<ol class="timeline">${events.map(entry => `<li>${escapeHtml(entry.event)}<time datetime="${escapeHtml(entry.createdAt)}">${formatDate(entry.createdAt, true)}</time></li>`).join("")}</ol>`
+      : "<p>Ainda não há eventos registrados.</p>"}</article>`;
+  }
+
   function selectedRequest() {
     return state.requests.find((item) => Number(item.id) === Number(state.selectedId)) || state.requests[0];
   }
@@ -769,7 +781,7 @@
     const detailGroupMarkup = (group) => `<div class="detail-group">${group.map(([label, value]) => `<div class="detail-item${label === "Título" ? " detail-item-title" : ""}"><span class="detail-label">${label}</span><span class="detail-value">${value}</span></div>`).join("")}</div>`;
     return `<div class="grid details-grid">
       <article class="panel detail-card"><h3>Detalhes da solicitação</h3><div class="detail-list">${detailGroupMarkup(detailGroups[0])}${detailGroupMarkup(detailGroups[1])}<div class="detail-item detail-item-full"><span class="detail-label">Descrição</span><span class="detail-value">${escapeHtml(item.description)}</span></div>${detailGroupMarkup(detailGroups[2])}</div><h3>Anexos</h3><div class="file-list">${attachments}</div>${allowPriorityReview ? `<div class="field priority-review-field"><label for="priority-review-${item.id}">Revisar prioridade</label><div class="priority-review-row"><select class="input" id="priority-review-${item.id}" data-priority-review><option value="low" ${item.priority === "low" ? "selected" : ""}>Baixa</option><option value="medium" ${item.priority === "medium" ? "selected" : ""}>Média</option><option value="high" ${item.priority === "high" ? "selected" : ""}>Alta</option></select><button class="btn secondary" data-action="review-priority" data-id="${item.id}">Salvar prioridade revisada</button></div><div class="button-row status-action-row">${statusAction}${hideDetailsAction}</div></div>` : ""}</article>
-      <article class="panel detail-card"><h3>Histórico</h3><ol class="timeline">${(item.history || []).map((entry) => `<li>${escapeHtml(entry.event)}<time datetime="${escapeHtml(entry.createdAt)}">${formatDate(entry.createdAt, true)}</time></li>`).join("")}</ol></article>
+      ${historyMarkup(item)}
     </div>`;
   }
 
@@ -1005,6 +1017,13 @@
     const target = event.target.closest("[data-action]");
     if (!target) return;
     const action = target.dataset.action;
+    if (action === "toggle-history") {
+      const id = Number(target.dataset.id);
+      state.personalHistoryId = state.personalHistoryId === id ? null : id;
+      const body = target.closest("tbody");
+      body.innerHTML = requestRows(state.requests.filter(item => item.requesterName === CURRENT_USER.name), false, false);
+      body.querySelector(`[data-id="${id}"] button`)?.focus({ preventScroll: true });
+    }
     if (action === "open-menu") { state.mobileOpen = true; render(); }
     if (action === "close-menu") { state.mobileOpen = false; render(); }
     if (action === "toggle-sidebar") toggleDesktopSidebar(target);
@@ -1096,6 +1115,7 @@
     if (!body || document.hidden) return;
     const items = await Api.list();
     if (!body.isConnected) return;
+    state.requests = items;
     const rows = requestRows(items.filter(item => item.requesterName === CURRENT_USER.name), false, false);
     if (body.innerHTML !== rows) body.innerHTML = rows;
   }

@@ -97,7 +97,7 @@ a { color: inherit; }
   background: rgba(30, 30, 55, 0.72);
   backdrop-filter: blur(30px) saturate(135%);
 }
-.sidebar-toggle { position: absolute; top: 20px; right: 10px; z-index: 2; width: 36px; min-height: 36px; }
+.sidebar-toggle { align-self: flex-start; margin: 0 0 8px 2px; }
 .brand { display: flex; gap: 12px; align-items: center; padding: 4px 8px 26px; text-decoration: none; transition: margin .42s cubic-bezier(.22, 1, .36, 1), padding .42s cubic-bezier(.22, 1, .36, 1); }
 .brand-mark {
   width: 42px;
@@ -149,7 +149,8 @@ a { color: inherit; }
 .zappts-logo-frame { position: relative; width: 26px; height: 26px; flex: 0 0 26px; overflow: hidden; border: 0; background: transparent; }
 .zappts-logo-frame img { width: 26px; height: 26px; display: block; object-fit: contain; background: transparent; filter: grayscale(1) contrast(8) invert(1); mix-blend-mode: screen; }
 .zappts-wordmark { color: var(--brand-orange); font-size: 18px; font-weight: 700; letter-spacing: -.5px; }
-.sidebar-collapsed .brand { justify-content: center; padding-inline: 0; margin-top: 42px; }
+.sidebar-collapsed .sidebar-toggle { align-self: center; margin-inline-start: 0; }
+.sidebar-collapsed .brand { justify-content: center; padding-inline: 0; gap: 0; }
 .sidebar-collapsed .nav-label,
 .sidebar-collapsed .sidebar-footer-copy,
 .sidebar-collapsed .zappts-wordmark { display: none; }
@@ -161,7 +162,7 @@ a { color: inherit; }
   pointer-events: none;
   transition-delay: 0s;
 }
-.sidebar-collapsed .nav-link { justify-content: center; padding-inline: 0; }
+.sidebar-collapsed .nav-link { justify-content: center; padding-inline: 0; gap: 0; }
 .sidebar-collapsed .nav-link .icon { width: 22px; height: 22px; color: var(--text); }
 .sidebar-collapsed .sidebar-footer { padding-inline: 0; }
 .sidebar-collapsed .zappts-signature { border-top: 0; padding-top: 0; }
@@ -404,7 +405,7 @@ textarea.input { min-height: 132px; resize: vertical; line-height: 1.55; }
   .sidebar { position: fixed; z-index: 300; inset: 0 auto 0 0; width: min(86vw, 290px); height: 100vh; min-height: 0; transform: translateX(-105%); transition: transform .2s ease; box-shadow: 20px 0 60px rgba(0,0,0,.35); }
   .sidebar { visibility: hidden; height: 100dvh; overflow-y: auto; background: var(--brand-navy-deep); }
   .sidebar.open { visibility: visible; transform: translateX(0); }
-  .sidebar-collapsed .brand { justify-content: flex-start; padding: 4px 8px 26px; margin-top: 0; }
+  .sidebar-collapsed .brand { justify-content: flex-start; padding: 4px 8px 26px; gap: 12px; }
   .sidebar-collapsed .brand-copy,
   .sidebar-collapsed .nav-label,
   .sidebar-collapsed .sidebar-footer-copy { display: block; }
@@ -413,7 +414,7 @@ textarea.input { min-height: 132px; resize: vertical; line-height: 1.55; }
   .sidebar-collapsed .brand-copy,
   .sidebar-collapsed .nav-text,
   .sidebar-collapsed .zappts-wordmark { max-width: 190px; opacity: 1; transform: none; pointer-events: auto; }
-  .sidebar-collapsed .nav-link { justify-content: flex-start; padding-inline: 12px; }
+  .sidebar-collapsed .nav-link { justify-content: flex-start; padding-inline: 12px; gap: 11px; }
   .sidebar-collapsed .sidebar-footer { padding-inline: 10px; }
   .sidebar-collapsed .zappts-signature { border-top: 1px solid var(--line); padding-top: 14px; }
   .btn.sidebar-toggle { display: none; }
