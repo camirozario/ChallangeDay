@@ -84,7 +84,7 @@
     paperclip: "M8 12l6-6a3 3 0 0 1 4 4l-9 9a5 5 0 0 1-7-7L12 2",
     spark: "M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z",
     people: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm13 10v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
-    more: "M5 12h.01M12 12h.01M19 12h.01",
+    menu: "M3 6h18M3 12h18M3 18h18",
   };
 
   const icon = (name, className = "") =>
@@ -591,7 +591,7 @@
     return `
       <div class="app-shell ${state.sidebarCollapsed ? "sidebar-collapsed" : ""}">
         ${state.mobileOpen ? '<button class="sidebar-overlay" data-action="close-menu" aria-label="Fechar menu"></button>' : ""}
-        <aside class="sidebar ${state.mobileOpen ? "open" : ""}" aria-label="Navegação principal">
+        <aside id="navigation-panel" class="sidebar ${state.mobileOpen ? "open" : ""}" aria-label="Navegação principal">
           <button class="btn ghost icon-only sidebar-toggle" type="button" data-action="toggle-sidebar" aria-label="${state.sidebarCollapsed ? "Expandir menu" : "Recolher menu"}" aria-expanded="${!state.sidebarCollapsed}" title="${state.sidebarCollapsed ? "Expandir menu" : "Recolher menu"}">${icon("arrow")}</button>
           <a class="brand" href="#dashboard" aria-label="Pulse — página inicial">
             <span class="brand-mark">${icon("pulse")}</span>
@@ -614,7 +614,7 @@
         </aside>
         <div class="main-shell">
           <header class="topbar">
-            <button class="btn ghost icon-only mobile-menu" data-action="open-menu" aria-label="Abrir menu">${icon("more")}</button>
+            <button class="btn ghost icon-only mobile-menu" data-action="open-menu" aria-label="Abrir menu" aria-controls="navigation-panel" aria-expanded="${state.mobileOpen}">${icon("menu")}</button>
             <div class="connection-status" title="${state.usingApi ? "Flask + SQLite" : "Persistência local do navegador"}">
               <span class="connection-dot ${state.usingApi ? "" : "local"}"></span>
               ${state.usingApi ? "API local conectada" : "Modo demonstração"}

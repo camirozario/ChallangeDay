@@ -78,37 +78,15 @@ Esses números são dados do case e funcionam como linha de base para o produto;
 
 **Lacunas atuais:** não foram definidos responsáveis formais por cada categoria, SLAs por setor, política de atualização da base documental, perfis de acesso nem metas quantitativas de sucesso posteriores ao piloto.
 
+## Primeiro mockup da interface
+
+O primeiro mockup, ainda com o nome FlowOps, mostra como a pessoa passa do painel inicial ao registro da solicitação e segue para a orientação automática ou para o atendimento humano.
+
+![Primeiro mockup do FlowOps com as quatro telas conectadas por setas](docs/mockup-inicial.png)
+
 ## Fluxo principal e mapeamento das informações
 
-```mermaid
-flowchart TD
-    A[Colaborador inicia nova solicitação] --> B[Identificação predefinida<br/>nome e área solicitante]
-    B --> C[Define destino<br/>setor responsável e categoria]
-    C --> D[Descreve a demanda<br/>título e descrição]
-    D --> E[Informa contexto<br/>impacto, pessoas afetadas e data desejada]
-    E --> F{Campos obrigatórios<br/>estão preenchidos?}
-    F -- Não --> G[Destaca campos ausentes]
-    G --> C
-    F -- Sim --> H[Relaciona data desejada à urgência]
-    H --> I[Calcula prioridade<br/>impacto + abrangência + urgência]
-    I --> J[Registra solicitação,<br/>anexos e evento no histórico]
-    J --> K[Aplica autorização no backend]
-    K --> L{Consulta permitida?}
-    L -- Não --> M[Bloqueia dado restrito<br/>e informa canal seguro]
-    L -- Sim --> N[Recupera trecho relevante<br/>da base documental]
-    N --> O{Há contexto confiável?}
-    O -- Sim --> P[Groq produz resposta fundamentada<br/>com a fonte do documento]
-    P --> Q{A orientação resolveu?}
-    Q -- Sim --> R[Marca como resolvida<br/>e encerra a solicitação]
-    Q -- Não --> S[Confirma atendimento humano]
-    O -- Não --> S
-    S --> T[Encaminha à fila do setor responsável]
-    T --> U[Equipe consulta detalhes e histórico]
-    U --> V[Equipe revisa prioridade e trata a demanda]
-    V --> W{Concluída?}
-    W -- Não --> T
-    W -- Sim --> R
-```
+![Fluxo da solicitação, do preenchimento à orientação automática ou ao atendimento humano](docs/fluxo-principal.png)
 
 ### Dados registrados em uma solicitação
 
