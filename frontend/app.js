@@ -71,7 +71,6 @@
     plus: "M12 5v14M5 12h14",
     file: "M5 2h9l5 5v15H5ZM14 2v6h5M8 12h8M8 16h6",
     inbox: "M4 4h16v16H4ZM4 14h5l2 3h2l2-3h5",
-    menu: "M4 6h16M4 12h16M4 18h16",
     close: "M6 6l12 12M18 6 6 18",
     search: "M21 21l-5-5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0",
     check: "M5 12l4 4L19 6",
@@ -592,7 +591,7 @@
       <div class="app-shell ${state.sidebarCollapsed ? "sidebar-collapsed" : ""}">
         ${state.mobileOpen ? '<button class="sidebar-overlay" data-action="close-menu" aria-label="Fechar menu"></button>' : ""}
         <aside id="navigation-panel" class="sidebar ${state.mobileOpen ? "open" : ""}" aria-label="Navegação principal">
-          <button class="btn ghost icon-only sidebar-toggle" type="button" data-action="toggle-sidebar" aria-label="${state.sidebarCollapsed ? "Expandir menu" : "Recolher menu"}" aria-expanded="${!state.sidebarCollapsed}" title="${state.sidebarCollapsed ? "Expandir menu" : "Recolher menu"}">${icon("arrow")}</button>
+          <button class="btn ghost icon-only sidebar-toggle" type="button" data-action="toggle-sidebar" aria-label="${state.sidebarCollapsed ? "Expandir menu" : "Recolher menu"}" aria-controls="navigation-panel" aria-expanded="${!state.sidebarCollapsed}" title="${state.sidebarCollapsed ? "Expandir menu" : "Recolher menu"}">${icon("menu")}</button>
           <a class="brand" href="#dashboard" aria-label="Pulse — página inicial">
             <span class="brand-mark">${icon("pulse")}</span>
             <span class="brand-copy"><strong>Pulse</strong></span>
@@ -656,7 +655,8 @@
   }
 
   function requestRows(items, showDetailsAction = false, linkToHumanQueue = true, showTargetSector = false, highlightOverdue = false) {
-    if (!items.length) return `<tr><td class="empty-table-cell" colspan="${showDetailsAction ? 8 : 6}">Nenhuma solicitação encontrada.</td></tr>`;
+    const personal = !linkToHumanQueue && !showDetailsAction;
+    if (!items.length) return `<tr><td class="empty-table-cell" colspan="${showDetailsAction ? 8 : personal ? 7 : 6}">Nenhuma solicitação encontrada.</td></tr>`;
     return items.map((item) => {
       const isExpanded = Number(state.selectedId) === Number(item.id);
       const rowClasses = [
@@ -672,6 +672,7 @@
         ${showDetailsAction ? `<td data-label="Status">${badge("status", item.status)}</td>` : ""}
         <td data-label="Responsável">${escapeHtml(item.assignee || "—")}</td>
         <td data-label="Prioridade">${badge("priority", item.priority)}</td>
+        ${personal ? `<td data-label="Status">${badge("status", item.status === "resolved" ? "resolved" : "human_review")}</td>` : ""}
         ${showDetailsAction ? `<td data-label="Ações"><button class="btn secondary small" data-action="toggle-request-details" data-id="${item.id}" aria-expanded="${isExpanded}">${icon(isExpanded ? "close" : "search")}${isExpanded ? "Ocultar" : "Detalhes"}</button></td>` : ""}
       </tr>
       ${showDetailsAction && isExpanded ? `<tr class="inline-details-row"><td class="inline-details-cell" colspan="8">${detailsMarkup(item, true)}</td></tr>` : ""}`;
@@ -731,7 +732,7 @@
   function mineView() {
     const myRequests = state.requests.filter((item) => item.requesterName === CURRENT_USER.name);
     return `${pageHeader("Acompanhamento", "Minhas solicitações", "Consulte o status das solicitações feitas por você.", `<a class="btn" href="#new">${icon("plus")}Nova solicitação</a>`)}
-      <section class="panel"><div class="panel-header"><h2>Solicitações feitas por mim</h2></div><div class="panel-body table-wrap"><table class="requests-table"><thead><tr><th>Data de envio</th><th>Data desejada para resolução</th><th>Título</th><th>Setor responsável</th><th>Responsável</th><th>Prioridade</th></tr></thead><tbody>${requestRows(myRequests, false, false)}</tbody></table></div></section>`;
+      <section class="panel"><div class="panel-header"><h2>Solicitações feitas por mim</h2></div><div class="panel-body table-wrap"><table class="requests-table personal-table"><thead><tr><th>Data de envio</th><th>Data desejada para resolução</th><th>Título</th><th>Setor responsável</th><th>Responsável</th><th>Prioridade</th><th>Status</th></tr></thead><tbody>${requestRows(myRequests, false, false)}</tbody></table></div></section>`;
   }
 
   function selectedRequest() {
@@ -845,6 +846,7 @@
     state.route = normalized;
     state.mobileOpen = false;
     render();
+    if (normalized === "mine") refreshPersonalList().catch(() => {});
   }
 
   function bindPageEvents() {
@@ -1089,6 +1091,20 @@
   }
 
   window.setInterval(() => refreshAgingPriorities().catch(() => {}), 15 * 60 * 1000);
+  async function refreshPersonalList() {
+    const body = document.querySelector(".personal-table tbody");
+    if (!body || document.hidden) return;
+    const items = await Api.list();
+    if (!body.isConnected) return;
+    const rows = requestRows(items.filter(item => item.requesterName === CURRENT_USER.name), false, false);
+    if (body.innerHTML !== rows) body.innerHTML = rows;
+  }
+  window.addEventListener("storage", event => {
+    if (!state.usingApi && event.key === STORAGE_KEY) refreshPersonalList().catch(() => {});
+  });
+  window.setInterval(() => {
+    if (state.usingApi && state.route === "mine") refreshPersonalList().catch(() => {});
+  }, 15000);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") refreshAgingPriorities().catch(() => {});
   });

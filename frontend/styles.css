@@ -98,8 +98,6 @@ a { color: inherit; }
   backdrop-filter: blur(30px) saturate(135%);
 }
 .sidebar-toggle { position: absolute; top: 20px; right: 10px; z-index: 2; width: 36px; min-height: 36px; }
-.sidebar-toggle .icon { transition: transform .2s ease; }
-.app-shell:not(.sidebar-collapsed) .sidebar-toggle .icon { transform: rotate(180deg); }
 .brand { display: flex; gap: 12px; align-items: center; padding: 4px 8px 26px; text-decoration: none; transition: margin .42s cubic-bezier(.22, 1, .36, 1), padding .42s cubic-bezier(.22, 1, .36, 1); }
 .brand-mark {
   width: 42px;
@@ -139,7 +137,11 @@ a { color: inherit; }
   cursor: pointer;
 }
 .nav-link:hover { background: var(--surface-hover); color: var(--text); }
-.nav-link.active { color: var(--text); border-color: var(--border); background: rgba(255, 255, 255, 0.09); box-shadow: inset 3px 0 var(--brand-orange); }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .nav-link > .icon { transition: transform 180ms ease-out; }
+  .nav-link:hover > .icon { transform: translateX(3px); }
+}
+.nav-link.active { color: var(--text); border-color: var(--border); background: rgba(255, 255, 255, 0.09); }
 .nav-link.active .icon { color: var(--brand-orange-soft); }
 .sidebar-footer { margin-top: auto; padding: 16px 10px 2px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 1.5; }
 .sidebar-footer strong { color: var(--text); }
@@ -250,6 +252,10 @@ table { width: 100%; border-collapse: collapse; }
 .requests-table th:nth-child(4) { width: 18%; }
 .requests-table th:nth-child(5) { width: 18%; }
 .requests-table th:nth-child(6) { width: 14%; }
+.personal-table th:nth-child(3) { width: 22%; }
+.personal-table th:nth-child(4), .personal-table th:nth-child(5) { width: 14%; }
+.personal-table th:nth-child(6) { width: 13%; }
+.personal-table th:nth-child(7) { width: 14%; }
 .requests-table.with-actions th:nth-child(1) { width: 9%; }
 .requests-table.with-actions th:nth-child(2) { width: 9%; }
 .requests-table.with-actions th:nth-child(3) { width: 18%; }
@@ -285,7 +291,7 @@ tbody tr:last-child td { border-bottom: 0; }
 .badge.info { background: rgba(75,159,189,.14); color: #8ed8ee; }
 
 .form-panel { width: 100%; max-width: 100%; }
-.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 18px; }
 .field { min-width: 0; display: grid; gap: 8px; }
 .priority-row-field { align-content: start; }
 .field.full { grid-column: 1 / -1; }
